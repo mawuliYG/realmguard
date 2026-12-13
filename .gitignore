@@ -1,0 +1,29 @@
+# Environment & secrets (keep templates like .env.example trackable)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mnemonic
+*credentials*.json
+secrets.*
+
+# Build, test, and coverage outputs (backend-specific rules live in backend/.gitignore)
+*.test
+*.out
+coverage.*
+dist/
+build/
+
+# Future frontend / JS dependencies
+node_modules/
+.vite/
+
+# Editor & OS artifacts
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+Thumbs.db
