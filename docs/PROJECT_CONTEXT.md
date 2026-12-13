@@ -46,9 +46,9 @@ RealmGuard Backend (cmd/api/main.go, Gin)
 - `backend/internal/services/parser/`: `gnolang/gno` AST parser wrapper (`parser.go`, `parser_test.go`).
 - `backend/internal/services/analyzer/`: Static rule engine (`rules.go`, `analyzer.go`, `rules_test.go`).
 - `backend/internal/services/ai/`: Gemini integration, prompt templates, strict validator, and `MOCK_AI` mode (`gemini.go`, `prompt.go`, `validate.go`, `validate_test.go`).
-- `backend/internal/services/registry/`: Gno RPC client, report canonicalization/hashing, `Publish` and `Verify` (`client.go`, `publisher.go`, `publisher_test.go`).
+- `backend/internal/services/registry/`: Gno RPC client, report canonicalization/hashing, `Publish` (mnemonic-recovered in-memory key) and `Verify` (`client.go`, `publisher.go`, `publisher_test.go`).
 - `backend/internal/handlers/`: HTTP handlers and httptest suites (`health.go`, `analyze.go`, `explain.go`, `registry.go`, `analyze_test.go`, `explain_test.go`).
-- `backend/gno/report_registry/report_registry.gno`: On-chain Gno registry realm source.
+- `backend/gno/report_registry/`: On-chain Gno registry realm (`report_registry.gno`), local `gnomod.toml`, and Gno contract tests (`report_registry_test.gno`).
 - `backend/samples/`: Sample `.gno` contracts (`safe_counter.gno`, `vault.gno`, `pointer_leak.gno`, `malformed.gno`).
 - `backend/`: `.env.example`, `.gitignore`, `Dockerfile`, `fly.toml`, `Makefile`, `go.mod`, `go.sum`, `README.md`.
 - `docs/`: Persistent project tracking and handover documentation.
@@ -66,3 +66,7 @@ RealmGuard Backend (cmd/api/main.go, Gin)
 - `github.com/google/uuid v1.6.0` — UUIDv4 analysis & request IDs
 - `github.com/joho/godotenv v1.5.1` — `.env` loading in development
 - `github.com/stretchr/testify v1.11.1` — Test assertions
+
+The backend Go module remains on `gnolang/gno v1.1.0` (Go 1.24). The `backend/gno/report_registry/` realm is separately validated with the installed `gno`/`gnokey`/`gnodev` v1.8.1 toolchain (`~/.gno/bin`, `GNOROOT=~/.gno/src`).
+
+**Integration status:** the full analyze -> publish -> verify path has been verified against a **local `gnodev`** chain (`127.0.0.1:26657`). Public Testnet/Mainnet deployment remains pending. `GNO_NETWORK=testnet` only labels the local run; a `gnodev` transaction is not visible on Gnoscan or public Gno Testnet. The publisher recovers its signing key from `GNO_DEPLOYER_MNEMONIC` in memory; an on-disk keybase option is a documented follow-up in `DECISIONS.md` #10. The successful roundtrip involved the backend's `v1.1.0` Gno client communicating with a `v1.8.1` local Gno chain; this interoperability was demonstrated by the recorded local run, not a general cross-version compatibility guarantee.

@@ -54,3 +54,27 @@ All notable changes to the RealmGuard repository are recorded chronologically he
   - Added `TestAnalyzeHandler_MergesDuplicateAIFindings` in `analyze_test.go`.
 - **Verified** live Gemini API (`MOCK_AI=false`, `ENABLE_REGISTRY=false`) across `GET /api/health`, `POST /api/analyze` (`vault.gno`, `pointer_leak.gno`, `safe_counter.gno`, `malformed.gno`), and `POST /api/explain`.
 - **Security Audit & Key Rotation:** Confirmed `backend/.env` remains git-ignored and untracked, and verified zero secrets in tracked files, `AGENTS.md`, or `git diff` after an accidental shell error output during live testing; local API key rotated/being replaced cleanly in `backend/.env`.
+
+### Gno v1.8.1 Report Registry Migration & Local Validation
+- **Migrated** `backend/gno/report_registry/report_registry.gno` from the removed `std` package to the v1.8.1 chain runtime:
+  - `std.Address` -> built-in `address`.
+  - `std.PrevRealm().Addr()` -> `cur.Previous().Address()` with a crossing `Publish(cur realm, ...)` signature.
+  - `std.GetHeight()` -> `runtime.ChainHeight()` from `chain/runtime`.
+  - Preserved the existing `Report` fields, report-hash lookup, map overwrite behavior, and `Render` output shape.
+- **Created** `backend/gno/report_registry/report_registry_test.gno`: Gno `_test.gno` coverage for publish/lookup, stored fields, immediate-caller publisher identity, chain height, duplicate-hash overwrite behavior, unknown-hash lookup, and rendering.
+- **Validated locally** with `gno v1.8.1` / `gnokey v1.8.1` / `gnodev v1.8.1`:
+  - `gno lint .` -> PASS.
+  - `gno test . -v` -> PASS (4 tests).
+  - Not deployed; no Testnet/Mainnet transactions were submitted.
+- **Reviewed** `backend/internal/services/registry/`: the Go `Publish` `MsgCall` still supplies four string args (the runtime injects `cur realm`), and `GetReport` remains a non-crossing QEval target. No backend code change was required.
+
+### Local Gno Registry End-to-End Integration (`gnodev`, Local Chain Only)
+- **Verified** the full analyze -> publish -> verify path against a **locally running `gnodev`** node reached at `127.0.0.1:26657`. This was **not** a public Gno Testnet or Mainnet deployment.
+  - `POST /api/analyze` on an ad-hoc `sample.gno` -> analyzer `0.1.0`, risk classification `INFO`, `aiUsed: true` (Gemini assistance enabled), zero findings.
+  - `POST /api/registry/publish` -> HTTP `200 OK`; tx hash `4c58e594f832c8d9b5c2261ca0122582acbd9f57cdc6badc0ab5212d6580cd7c`, report hash `896439057d4117dbd37bd92b8631811ec4044fc38dbf58ba81446979868e7ffc`, source hash `f938f43ee987bb6eceb695d9c00d9aa537e682a6998313c3fa9e09abebb08f6d`.
+  - `GET /api/registry/verify/:reportHash` -> HTTP `200 OK`, `found: true`, analyzer `0.1.0`, risk `INFO`, publisher `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh`, `publishedAt: 9`.
+  - Flow: source -> static analysis/Gemini -> report -> canonical JSON + SHA-256 hashes -> Go publisher -> Gno `report_registry` realm -> QEval verification.
+- **Clarified** that the response's `network: "testnet"` and constructed `https://gnoscan.io/tx/...?chainId=testnet` URL are derived from `GNO_NETWORK=testnet`; the local `gnodev` transaction does not exist on public Gno Testnet and will not appear on Gnoscan.
+- **Reviewed** publisher mnemonic handling (`backend/internal/services/registry/{client.go,publisher.go}`, `backend/internal/config/config.go`, `backend/.env.example`, `backend/README.md`): `Publish` recovers the signing key from `GNO_DEPLOYER_MNEMONIC` through `keys.NewInMemory()` and does not read the on-disk `~/.config/gno` keybase. A local `realmguard-local` key was recovered with the Gno CLI, and the same phrase was recovered with `godotenv` + `keys.NewInMemory().CreateAccount`. The earlier publish failure was an incorrectly copied multiline mnemonic; correcting the `.env` formatting resolved it.
+- **Documented** the keybase-based alternative and trade-offs in `docs/DECISIONS.md` #10. No signing architecture was changed in this task.
+- **Updated** `docs/{CURRENT_STATE,CHANGELOG,DECISIONS,NEXT_STEPS,HANDOVER,PROJECT_CONTEXT}.md` and `backend/README.md` to record the local integration and key-handling review.

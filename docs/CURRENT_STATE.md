@@ -23,6 +23,21 @@ Last verified: `2026-12-13`
   - `/api/analyze` (400, 413, 422, 200 with `MOCK_AI=true`, AI failure fallback to static-only, duplicate/`both` AI finding merging), `/api/explain` (404, 200 with `MOCK_AI=true`, 502 on AI failure) verified with `httptest`.
   - Binary builds cleanly with `go build ./cmd/api` and `go vet ./...` reports zero issues.
 
+### Gno Report Registry (Local v1.8.1 Toolchain)
+- **Migrated & locally verified** `backend/gno/report_registry/report_registry.gno`:
+  - Uses a crossing `Publish(cur realm, ...)` signature, `cur.Previous().Address()` for immediate-caller identity, built-in `address`, and `runtime.ChainHeight()`.
+  - `report_registry_test.gno` verifies publish/lookup, all stored fields, caller identity, chain height, duplicate-hash overwrite behavior, unknown-hash lookup, and rendering.
+  - `gno lint .` -> PASS; `gno test . -v` -> PASS (4 tests).
+
+### Local Gno Registry End-to-End Integration (`gnodev`, Local Chain Only)
+- **Verified end-to-end** on `2026-12-13` against a **locally running `gnodev`** node at `127.0.0.1:26657`. This is **not** a public Gno Testnet or Mainnet deployment.
+  - `POST /api/analyze` on an ad-hoc `sample.gno` -> `200`; analyzer `0.1.0`, `riskLevel: "INFO"`, `aiUsed: true` (Gemini assistance enabled), 0 findings.
+  - `POST /api/registry/publish` -> `200 OK`; tx `4c58e594f832c8d9b5c2261ca0122582acbd9f57cdc6badc0ab5212d6580cd7c`, reportHash `896439057d4117dbd37bd92b8631811ec4044fc38dbf58ba81446979868e7ffc`, sourceHash `f938f43ee987bb6eceb695d9c00d9aa537e682a6998313c3fa9e09abebb08f6d`.
+  - `GET /api/registry/verify/:reportHash` -> `200 OK`; `found: true`, analyzer `0.1.0`, risk `INFO`, publisher `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh`, `publishedAt: 9`.
+  - Flow: source -> static analysis/Gemini -> report -> canonical JSON + SHA-256 hashing -> Go publisher -> Gno `report_registry` realm -> QEval verification.
+- **Network labeling caveat:** the API reports `network: "testnet"` and builds a `https://gnoscan.io/...?chainId=testnet` URL from `GNO_NETWORK=testnet`. These are configuration labels only; the local `gnodev` tx does not exist on public Gno Testnet and will not appear on Gnoscan.
+- **Publisher key handling:** `Publish` recovers the signing key from `GNO_DEPLOYER_MNEMONIC` in memory (`keys.NewInMemory()`) and does not read the on-disk `~/.config/gno` keybase. See `docs/DECISIONS.md` #10 for the review and recommended keybase follow-up.
+
 ### Live External Smoke Tests (`MOCK_AI=false`, `ENABLE_REGISTRY=false`, `gemini-3.5-flash-lite`)
 - `GET /api/health` → `200`: `gemini: "connected"` (live `ListModels` check), `gnoRpc: "unreachable"` (against `https://rpc.testnet.gno.land/`).
 - `POST /api/analyze` on `samples/vault.gno` → `200` (`aiUsed: true`, `riskLevel: "HIGH"`, 2 non-duplicate `RG-001` findings + AI summary + disclaimer).
@@ -33,29 +48,42 @@ Last verified: `2026-12-13`
 
 ## Implemented but Untested Against Live External Systems
 
-- **Live Gno RPC & On-Chain Realm (`ENABLE_REGISTRY=true`)**:
-  - `backend/gno/report_registry/report_registry.gno` has NOT been tested with `gno test` / `gnodev` (no `gno` CLI installed on host) and is NOT yet deployed to Testnet or Mainnet.
-  - `Client.Publish` and live `Client.Verify` against real Gno Testnet/Mainnet RPC nodes are NOT yet tested end-to-end.
+- **Public Gno RPC & On-Chain Realm (`ENABLE_REGISTRY=true`)**:
+  - `backend/gno/report_registry/report_registry.gno` passes local `gno lint .` / `gno test . -v` and has completed a local `gnodev` publish/verify roundtrip, but has NOT been deployed to public Testnet or Mainnet.
+  - `Client.Publish` and `Client.Verify` against public Gno Testnet/Mainnet RPC nodes are NOT yet tested end-to-end.
 - **Handlers for Health & Registry HTTP Routes**: `handlers/health.go` and `handlers/registry.go` compile cleanly, but do not yet have dedicated `httptest` unit tests (`health_test.go` / `registry_test.go` were not in the required test list).
 - **Docker & Fly.io Deployment**: `Dockerfile` and `fly.toml` have NOT been built/run locally (`docker` CLI returned permission denied on `/var/run/docker.sock`) or deployed to Fly.io (`flyctl` not installed).
-- **Git Repository**: Initialized at `/home/ygmawuli/Work/realmguard` (`master`, commit `9688150`); local uncommitted changes exist for `GEMINI_MODEL` update, finding deduplication, docs, and untracked `AGENTS.md` (and git-ignored `backend/.env`).
+- **Git Repository**: `main` at commit `72ccab4`; working tree has the migrated `report_registry.gno`, the local-integration/key-review documentation edits, untracked `gnomod.toml` and `report_registry_test.gno`, and git-ignored `backend/.env`. Nothing was committed, staged, or pushed during the registry migration or this review.
 
 ## Known Limitations
 
 - Static rules `RG-001`–`RG-006` use single-file AST + body-text heuristics and may have false positives/negatives across complex multi-file or helper-delegated contracts.
 - `middleware/ratelimit.go`, `middleware/cors.go`, `handlers/health.go`, `handlers/registry.go`, and `internal/validator/validator.go` rely on compilation, `go vet`, and router integration rather than standalone unit tests.
+- `report_registry.Publish` still overwrites an existing report hash because it uses direct map assignment. Duplicate rejection is **not** implemented; this is unchanged legacy behavior pending an explicit registry-immutability decision.
+- `report_registry.Render` preserves the original output format and does not markdown-escape stored publisher-supplied strings.
+- The publisher only supports mnemonic-based signing via `GNO_DEPLOYER_MNEMONIC`; it does not load an existing on-disk Gno keybase (`~/.config/gno`). The recommended keybase follow-up and trade-offs are in `docs/DECISIONS.md` #10.
+- The local `gnodev` integration used an ad-hoc `sample.gno`; it is not one of the tracked files in `backend/samples/`.
 
 ## Test Run Summary (`2026-12-13`)
 
+### Gno Registry Contract (`gno` / `gnokey` / `gnodev` v1.8.1)
+Run from `backend/gno/report_registry/` with `PATH="$HOME/.gno/bin:$PATH"` and `GNOROOT="$HOME/.gno/src"`:
+
+- `gno lint .`: PASS (exit 0)
+- `gno test . -v`: PASS (4 tests: `TestPublishAndGetReport`, `TestGetUnknownReport`, `TestPublishExistingHashOverwrites`, `TestRender`)
+- Before migration, both commands failed with `package std is not in std (.../gnovm/stdlibs/std)` / `open .../gnovm/stdlibs/std: no such file or directory`.
+
+### Backend Go Suite
 Command:
 `MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 ./...`
 
-- `github.com/yourorg/realmguard/backend/internal/cache`: PASS (`0.106s`)
-- `github.com/yourorg/realmguard/backend/internal/handlers`: PASS (`0.050s`)
-- `github.com/yourorg/realmguard/backend/internal/services/ai`: PASS (`0.043s`)
-- `github.com/yourorg/realmguard/backend/internal/services/analyzer`: PASS (`0.037s`)
+- `github.com/yourorg/realmguard/backend/internal/cache`: PASS (`0.118s`)
+- `github.com/yourorg/realmguard/backend/internal/handlers`: PASS (`0.054s`)
+- `github.com/yourorg/realmguard/backend/internal/services/ai`: PASS (`0.042s`)
+- `github.com/yourorg/realmguard/backend/internal/services/analyzer`: PASS (`0.036s`)
 - `github.com/yourorg/realmguard/backend/internal/services/parser`: PASS (`0.024s`)
-- `github.com/yourorg/realmguard/backend/internal/services/registry`: PASS (`0.037s`)
+- `github.com/yourorg/realmguard/backend/internal/services/registry`: PASS (`0.036s`)
 - Packages with `[no test files]`: `cmd/api`, `internal/config`, `internal/middleware`, `internal/models`, `internal/validator`
 - `go vet ./...`: PASS (exit 0)
 - `go build ./cmd/api`: PASS (exit 0)
+- `git diff --check` (repository root): PASS (exit 0)

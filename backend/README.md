@@ -177,7 +177,7 @@ If not found: `{ "found": false, ... }` with HTTP `200`.
 | `GNO_MAINNET_RPC_URL` | `https://rpc.gno.land/` | Mainnet (`gnoland-1`) RPC endpoint |
 | `GNO_TESTNET_RPC_URL` | `https://rpc.testnet.gno.land/` | Testnet RPC endpoint |
 | `GNO_REALM_PATH` | `gno.land/r/yourorg/report_registry` | On-chain registry realm path |
-| `GNO_DEPLOYER_MNEMONIC` | *(empty)* | 12/24-word mnemonic used to sign `Publish` txs |
+| `GNO_DEPLOYER_MNEMONIC` | *(empty)* | 12/24-word mnemonic recovered in memory to sign `Publish` txs (keep on one line; never commit or log) |
 | `ENABLE_REGISTRY` | `false` | Enable `/api/registry/publish` and `/api/registry/verify/:reportHash` |
 | `PORT` | `8080` | HTTP server port |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,https://realmguard.vercel.app` | Comma-separated CORS origins |
@@ -248,13 +248,37 @@ fly secrets set GNO_NETWORK=mainnet GNO_REALM_PATH=gno.land/r/<org>/report_regis
 
 ## On-Chain Registry Deployment (Testnet & Mainnet)
 
-1. Test the realm locally with `gno test` and `gnodev`:
+1. Test the realm locally with the installed Gno v1.8.1 toolchain:
    ```bash
-   cd gno/report_registry && gno test ./...
+   cd gno/report_registry
+   export PATH="$HOME/.gno/bin:$PATH"
+   export GNOROOT="$HOME/.gno/src"
+   gno lint .
+   gno test . -v
    ```
 2. Follow the official Gno deployment guide: https://docs.gno.land/builders/deploy-packages
 3. **Testnet:** Fund your deployer key via https://faucet.gno.land, deploy `gno/report_registry/report_registry.gno`, and verify `Render` and `txHash` on https://gnoscan.io.
 4. **Mainnet (`gnoland-1`):** Deploy the identical realm to `https://rpc.gno.land/`, set `GNO_NETWORK=mainnet`, and re-verify the publish + verify roundtrip.
+
+### Local `gnodev` Integration (Local Chain Only)
+
+The analyze -> publish -> verify flow has been exercised end-to-end against a locally running `gnodev` node. To run it locally:
+
+```bash
+export GNO_NETWORK=testnet                 # configuration label only for a local chain
+export GNO_TESTNET_RPC_URL=http://127.0.0.1:26657
+export GNO_REALM_PATH=gno.land/r/dev/report_registry
+export ENABLE_REGISTRY=true
+export GNO_DEPLOYER_MNEMONIC="..."         # inject via secret; one line; never commit or log
+```
+
+Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/registry/verify/:reportHash`.
+
+**Important:** `GNO_NETWORK=testnet` makes the API report `network: "testnet"` and build a Gnoscan testnet URL, but a `gnodev` transaction is local-only. It is not on public Gno Testnet and will not appear on Gnoscan.
+
+### Publisher Key Configuration
+
+`Publish` recovers the signing key from `GNO_DEPLOYER_MNEMONIC` with `keys.NewInMemory()` and does not read the CLI's on-disk `~/.config/gno` keybase. Keep the mnemonic on a single line (space-separated), quote it if your `.env` loader requires, and never commit or log it. A safer self-hosted keybase option and its trade-offs are documented in `docs/DECISIONS.md` #10.
 
 ---
 

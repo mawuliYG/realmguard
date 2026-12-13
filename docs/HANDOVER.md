@@ -7,24 +7,28 @@
 - **Workspace root:** `/home/ygmawuli/Work/realmguard`
 - **Backend root:** `/home/ygmawuli/Work/realmguard/backend`
 - **Docs root:** `/home/ygmawuli/Work/realmguard/docs`
-- **Git status:** `master` at commit `9688150` (`Initial commit: RealmGuard project baseline`), with uncommitted modifications and untracked `AGENTS.md` (and git-ignored `backend/.env`):
-  - **Committed (`9688150`):** Full backend baseline (47 files).
-  - **Modified tracked (uncommitted):** `backend/.env.example`, `backend/README.md`, `backend/internal/config/config.go`, `backend/internal/handlers/{analyze.go,analyze_test.go}`, `backend/internal/services/ai/{gemini.go,prompt.go}`, `docs/{CHANGELOG.md,CURRENT_STATE.md,DECISIONS.md,HANDOVER.md,NEXT_STEPS.md}`.
-  - **Untracked (`git ls-files --others --exclude-standard`):** `AGENTS.md` (and git-ignored `backend/.env` locally).
-  - **Untested against live infra:** Docker image build, Fly.io deploy, and live Gno Testnet/Mainnet realm tests/calls.
+- **Git status:** `main` at commit `72ccab4` (`Add AGENTS.md, update default Gemini model...`):
+  - **Committed (`72ccab4`):** `AGENTS.md` plus the `gemini-3.5-flash-lite` / finding-deduplication updates from the prior session.
+  - **Modified tracked (uncommitted):** `backend/README.md`, `backend/gno/report_registry/report_registry.gno` (v1.8.1 migration), and `docs/{CHANGELOG,CURRENT_STATE,DECISIONS,HANDOVER,NEXT_STEPS,PROJECT_CONTEXT}.md` (v1.8.1 migration plus the local `gnodev` integration and publisher key review).
+  - **Untracked (`git ls-files --others --exclude-standard`):** `backend/gno/report_registry/gnomod.toml` and `backend/gno/report_registry/report_registry_test.gno`.
+  - **Ignored:** `backend/.env` locally.
+  - **Untested against live infra:** Docker image build, Fly.io deploy, and public Gno Testnet/Mainnet realm calls. The local `gnodev` publish/verify roundtrip is verified.
 
 ## 2. Current Development Status
 
-Core backend code, offline unit/handler tests (`MOCK_AI=true`), **and live Gemini API smoke tests (`MOCK_AI=false`, `gemini-3.5-flash-lite`)** all pass locally.
+Core backend code, offline unit/handler tests (`MOCK_AI=true`), live Gemini API smoke tests (`MOCK_AI=false`, `gemini-3.5-flash-lite`), and a **local `gnodev` analyze -> publish -> verify roundtrip** all pass locally.
 
-On-chain Gno realm testing/deployment (`gno test`, `gnodev`, Testnet/Mainnet `Publish`/`Verify`), Docker image build, and Fly.io deployment have **not** been executed yet.
+The Gno report registry is migrated to the installed **v1.8.1** toolchain, passes local `gno lint .` / `gno test . -v`, and has completed a **local-chain-only** `gnodev` publish + QEval verification. Public Testnet/Mainnet deployment (`Publish`/`Verify` against public RPC), Docker image build, and Fly.io deployment have **not** been executed.
 
 ## 3. Most Recent Changes
 
-- Created root `AGENTS.md` (untracked) and git-ignored `backend/.env`.
-- Updated default `GEMINI_MODEL` to `gemini-3.5-flash-lite` (`config.go`, `gemini.go`, `.env.example`, `README.md`, `.env`) after live Gemini API rejected `gemini-1.5-flash` and `gemini-2.5-flash` with `404`.
-- Added `mergeFindings` in `backend/internal/handlers/analyze.go`, deduplication prompt guidance in `prompt.go`, and `TestAnalyzeHandler_MergesDuplicateAIFindings` in `analyze_test.go`.
-- Verified live `/api/health`, `/api/analyze`, and `/api/explain` against `gemini-3.5-flash-lite`.
+- Migrated `backend/gno/report_registry/report_registry.gno` from the removed `std` package to v1.8.1 APIs:
+  - `Publish(cur realm, ...)`, `cur.Previous().Address()`, built-in `address`, and `runtime.ChainHeight()`.
+- Added `backend/gno/report_registry/report_registry_test.gno` covering publish/lookup, stored fields, caller identity, height, duplicate overwrite behavior, unknown lookup, and rendering.
+- Added/retained local `backend/gno/report_registry/gnomod.toml` (`gno.land/r/dev/report_registry`, `gno = "0.9"`).
+- **Verified a local-chain `gnodev` end-to-end roundtrip** through the running backend (`127.0.0.1:26657`): `POST /api/analyze` (`sample.gno`, `0.1.0`, `INFO`, `aiUsed: true`, 0 findings) -> `POST /api/registry/publish` (`200`, tx `4c58e594f832c8d9b5c2261ca0122582acbd9f57cdc6badc0ab5212d6580cd7c`, reportHash `896439057d4117dbd37bd92b8631811ec4044fc38dbf58ba81446979868e7ffc`, sourceHash `f938f43ee987bb6eceb695d9c00d9aa537e682a6998313c3fa9e09abebb08f6d`) -> `GET /api/registry/verify/:reportHash` (`200`, `found: true`, publisher `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh`, block `9`). This is **not** public Testnet/Mainnet.
+- Reviewed publisher mnemonic handling. The current publisher recovers a key from `GNO_DEPLOYER_MNEMONIC` via `keys.NewInMemory()` and does not read `~/.config/gno`; a multiline-copy `.env` error caused the earlier failure and was resolved by correcting the formatting. Recommended keybase-based follow-up is recorded in `docs/DECISIONS.md` #10 (not implemented).
+- Updated `docs/{CHANGELOG,CURRENT_STATE,DECISIONS,NEXT_STEPS,HANDOVER,PROJECT_CONTEXT}.md` and `backend/README.md` for the migration, local integration, and key-handling review.
 
 ## 4. Files Created/Modified in Repository
 
@@ -41,6 +45,8 @@ On-chain Gno realm testing/deployment (`gno test`, `gnodev`, Testnet/Mainnet `Pu
 - `backend/internal/services/registry/{client.go,publisher.go,publisher_test.go}`
 - `backend/internal/handlers/{health.go,analyze.go,explain.go,registry.go,analyze_test.go,explain_test.go}`
 - `backend/gno/report_registry/report_registry.gno`
+- `backend/gno/report_registry/report_registry_test.gno`
+- `backend/gno/report_registry/gnomod.toml`
 - `backend/samples/{safe_counter.gno,vault.gno,pointer_leak.gno,malformed.gno}`
 - `docs/{PROJECT_CONTEXT.md,CHANGELOG.md,CURRENT_STATE.md,NEXT_STEPS.md,DECISIONS.md,HANDOVER.md}`
 
@@ -55,11 +61,12 @@ On-chain Gno realm testing/deployment (`gno test`, `gnodev`, Testnet/Mainnet `Pu
 - Gemini client, prompt builder, strict JSON/AST/evidence validator, `MOCK_AI` mode, **and live `MOCK_AI=false` smoke tests with `gemini-3.5-flash-lite`** (`internal/services/ai`)
 - Canonical report hashing, QEval struct parsing, `Publish`/`Verify` client logic (`internal/services/registry`)
 - HTTP handlers (including `mergeFindings` deduplication) + router + graceful shutdown (`internal/handlers`, `cmd/api/main.go`)
+- **Gno registry realm locally validated under v1.8.1** (`gno lint .` + `gno test . -v` pass; 4 tests)
+- **Local `gnodev` end-to-end publish/verify roundtrip** (local chain only; tx/report/source hashes and block `9` recorded in Section 3)
 
 ### Pending / External Verification Required
 - Docker image build and Fly.io deployment (`fly deploy`)
-- Local `gno test` / `gnodev` verification of `gno/report_registry/report_registry.gno`
-- Testnet and Mainnet deployment of `report_registry.gno` and live `ENABLE_REGISTRY=true` publish/verify roundtrip (and verifying active Testnet RPC URL since `https://rpc.testnet.gno.land/` returned `"unreachable"`)
+- Public Testnet and Mainnet deployment of `report_registry.gno` and live `ENABLE_REGISTRY=true` publish/verify roundtrip (and verifying active Testnet RPC URL since `https://rpc.testnet.gno.land/` returned `"unreachable"`)
 
 ## 6. Outstanding Bugs & Errors Encountered
 
@@ -68,9 +75,13 @@ On-chain Gno realm testing/deployment (`gno test`, `gnodev`, Testnet/Mainnet `Pu
 - Previously resolved issues:
   - `abci.ResponseQuery` in `gnolang/gno v1.1.0` embeds `ResponseBase`; struct literals must nest `Data` inside `ResponseBase`.
   - Earlier `go mod tidy` resolved `google.golang.org/api v0.247.0` instead of `v0.318.0` (which requires Go `>=1.26.0`) and keeps `go 1.24.0` working cleanly.
+  - The registry contract's original `import "std"` failed under v1.8.1 because `gnovm/stdlibs/std` no longer exists; migrated to `chain/runtime`, built-in `address`, and `cur realm` (see DECISIONS #9).
+  - The earlier local publish failure was caused by an incorrectly copied multiline `GNO_DEPLOYER_MNEMONIC` in `backend/.env`; correcting the `.env` formatting resolved it. Keep the mnemonic on a single line.
+- **Open recommendation (not a runtime bug):** the publisher does not use the on-disk Gno keybase. Adding a `keys.NewKeyBaseFromDir` + `GNO_KEY_NAME`/`GNO_KEY_PASSWORD` path would avoid mnemonic duplication; see DECISIONS #10. Do not implement without approval.
 - Host environment gaps:
   - `docker` CLI hits permission denied on `/var/run/docker.sock`.
-  - `gno`, `gnodev`, and `flyctl` are not installed on this host.
+  - `gno`, `gnokey`, and `gnodev` v1.8.1 are installed but only under `~/.gno/bin`; use `PATH="$HOME/.gno/bin:$PATH"` and `GNOROOT="$HOME/.gno/src"`.
+  - `flyctl` is not installed on this host.
 
 ## 7. Tests Performed & Results (`2026-12-13`)
 
@@ -78,6 +89,22 @@ Executed in `/home/ygmawuli/Work/realmguard/backend`:
 - `MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 ./...` -> **PASS** (`internal/cache` 0.106s, `internal/handlers` 0.050s, `internal/services/ai` 0.043s, `internal/services/analyzer` 0.037s, `internal/services/parser` 0.024s, `internal/services/registry` 0.037s)
 - `GOTOOLCHAIN=local mise exec go@1.24.13 -- go vet ./...` -> **PASS** (exit 0)
 - `GOTOOLCHAIN=local mise exec go@1.24.13 -- go build -o /tmp/realmguard-api-check ./cmd/api` -> **PASS** (exit 0)
+
+Executed in `/home/ygmawuli/Work/realmguard/backend/gno/report_registry` with `PATH="$HOME/.gno/bin:$PATH" GNOROOT="$HOME/.gno/src"`:
+- `gno lint .` -> **PASS** (exit 0)
+- `gno test . -v` -> **PASS** (4 tests: `TestPublishAndGetReport`, `TestGetUnknownReport`, `TestPublishExistingHashOverwrites`, `TestRender`)
+
+Local end-to-end integration against a running `gnodev` at `127.0.0.1:26657` (**local chain only**):
+- `POST /api/analyze` (`sample.gno`) -> **`200`** (`0.1.0`, `INFO`, `aiUsed: true`, 0 findings)
+- `POST /api/registry/publish` -> **`200`** (tx `4c58e594...6580cd7c`, reportHash `89643905...868e7ffc`, sourceHash `f938f43e...ebb08f6d`)
+- `GET /api/registry/verify/:reportHash` -> **`200`** (`found: true`, publisher `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh`, `publishedAt: 9`)
+
+Documentation review re-run after the edits in this session:
+- `git diff --check` -> **PASS** (exit 0)
+- `MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 ./...` -> **PASS** (exit 0)
+- `GOTOOLCHAIN=local mise exec go@1.24.13 -- go vet ./...` -> **PASS** (exit 0)
+- `gno lint .` -> **PASS** (exit 0)
+- `gno test . -v` -> **PASS** (exit 0; 4 tests)
 
 ## 8. Commands to Build, Run, and Test
 
@@ -100,21 +127,49 @@ MOCK_AI=true GEMINI_API_KEY="" mise exec go@1.24.13 -- go run ./cmd/api
 mise exec go@1.24.13 -- go run ./cmd/api
 ```
 
+Gno v1.8.1 registry commands (from the registry package directory):
+
+```bash
+cd /home/ygmawuli/Work/realmguard/backend/gno/report_registry
+export PATH="$HOME/.gno/bin:$PATH"
+export GNOROOT="$HOME/.gno/src"
+
+gno lint .
+gno test . -v
+```
+
+Local `gnodev` backend configuration (example; inject the mnemonic as a secret, never commit or log it):
+
+```bash
+export GNO_NETWORK=testnet                 # configuration label only for a local chain
+export GNO_TESTNET_RPC_URL=http://127.0.0.1:26657
+export GNO_REALM_PATH=gno.land/r/dev/report_registry
+export ENABLE_REGISTRY=true
+export GNO_DEPLOYER_MNEMONIC="..."         # single line, space-separated
+```
+
+Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/registry/verify/:reportHash`.
+
 ## 9. Exact Files for Next Agent to Inspect
 
 1. `docs/PROJECT_CONTEXT.md`, `docs/CURRENT_STATE.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md`, `docs/NEXT_STEPS.md`, `docs/HANDOVER.md`
 2. `backend/cmd/api/main.go` (`setupRouter`)
 3. `backend/internal/services/ai/gemini.go` & `backend/internal/services/ai/validate.go` (when testing live Gemini `MOCK_AI=false`)
-4. `backend/internal/services/registry/publisher.go` & `backend/gno/report_registry/report_registry.gno` (when testing Testnet/Mainnet publishing)
+4. `backend/gno/report_registry/{report_registry.gno,report_registry_test.gno,gnomod.toml}` and `backend/internal/services/registry/publisher.go` (when testing local `gnodev` / Testnet / Mainnet publishing)
 5. `backend/Dockerfile` & `backend/fly.toml` (for Fly.io deployment)
 
 ## 10. Exact Next Task & Risks to Avoid
 
-- **Exact next task:** Review/commit `AGENTS.md` and the `gemini-3.5-flash-lite` + `mergeFindings` updates (with user approval), build/deploy to Fly.io with `ENABLE_REGISTRY=false`, and verify public `/api/health` and `/api/analyze`.
+- **Exact next task:** The local `gnodev` roundtrip is complete. Proceed with the existing Fly.io deployment priority (`ENABLE_REGISTRY=false`), then deploy the realm to public Testnet with faucet funding. Deployment and commits still require explicit user approval.
 - **Things to avoid:**
+  - Do **not** describe the local `gnodev` tx (`4c58e594...`) as a public Gno Testnet/Mainnet transaction; it exists only on the local chain. `network: "testnet"` and the Gnoscan URL are configuration-derived labels.
+  - Do **not** print, log, `source`, or commit `GNO_DEPLOYER_MNEMONIC` / `backend/.env`; keep the phrase on a single line and inject it as a secret.
+  - Do **not** implement the keybase signing alternative (`docs/DECISIONS.md` #10) without explicit approval.
   - Do **not** revert `GEMINI_MODEL` back to `gemini-1.5-flash` or `gemini-2.5-flash` (both return `404` on `v1beta`).
   - Do **not** `source backend/.env` directly in bash (unquoted spaces in `.env` cause shell errors/secret leakage); let `godotenv` load `.env`.
   - Do **not** upgrade `google.golang.org/api` to `v0.318.0+` unless also upgrading `go.mod` and `Dockerfile` to Go 1.26+.
   - Do **not** loosen `ai/validate.go` (`DisallowUnknownFields`, AST line cross-check, or source evidence check) if Gemini returns extra fields — adjust `prompt.go` or model settings instead.
   - Do **not** execute submitted `.gno` code anywhere in `parser` or `analyzer`.
+  - Do **not** replace `cur.Previous()` with `unsafe.PreviousRealm()` (stack-walking) or `unsafe.OriginCaller()` (`tx.origin` semantics) in `Publish`; that would change publisher identity.
+  - Do **not** change duplicate-report overwrite semantics without an explicit registry-policy decision and updated tests/docs.
   - Do **not** commit `.env` or real mnemonics/API keys.
