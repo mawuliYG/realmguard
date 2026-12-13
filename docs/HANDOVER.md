@@ -7,21 +7,24 @@
 - **Workspace root:** `/home/ygmawuli/Work/realmguard`
 - **Backend root:** `/home/ygmawuli/Work/realmguard/backend`
 - **Docs root:** `/home/ygmawuli/Work/realmguard/docs`
-- **Git status:** Initialized at `/home/ygmawuli/Work/realmguard` (local repo, no remote configured/pushed).
+- **Git status:** `master` at commit `9688150` (`Initial commit: RealmGuard project baseline`), with uncommitted modifications and untracked `AGENTS.md` (and git-ignored `backend/.env`):
+  - **Committed (`9688150`):** Full backend baseline (47 files).
+  - **Modified tracked (uncommitted):** `backend/.env.example`, `backend/README.md`, `backend/internal/config/config.go`, `backend/internal/handlers/{analyze.go,analyze_test.go}`, `backend/internal/services/ai/{gemini.go,prompt.go}`, `docs/{CHANGELOG.md,CURRENT_STATE.md,DECISIONS.md,HANDOVER.md,NEXT_STEPS.md}`.
+  - **Untracked (`git ls-files --others --exclude-standard`):** `AGENTS.md` (and git-ignored `backend/.env` locally).
+  - **Untested against live infra:** Docker image build, Fly.io deploy, and live Gno Testnet/Mainnet realm tests/calls.
 
 ## 2. Current Development Status
 
-All core backend source code, unit tests, HTTP handler tests (`MOCK_AI=true`), sample contracts, on-chain realm source, Dockerfile, `fly.toml`, `Makefile`, and `backend/README.md` are **implemented, formatted, vetted, compiled, and passing offline tests**.
+Core backend code, offline unit/handler tests (`MOCK_AI=true`), **and live Gemini API smoke tests (`MOCK_AI=false`, `gemini-3.5-flash-lite`)** all pass locally.
 
-Live external integrations (real Gemini API, `gno test`/`gnodev`, Testnet/Mainnet RPC deployment, Docker daemon build, and Fly.io deployment) have **not** been executed yet.
+On-chain Gno realm testing/deployment (`gno test`, `gnodev`, Testnet/Mainnet `Publish`/`Verify`), Docker image build, and Fly.io deployment have **not** been executed yet.
 
 ## 3. Most Recent Changes
 
-- Fixed `abci.ResponseQuery` struct literal in `backend/internal/services/registry/publisher_test.go` (`ResponseBase: abci.ResponseBase{Data: ...}`).
-- Implemented `backend/internal/handlers/{health.go,analyze.go,explain.go,registry.go}` and tests `analyze_test.go`, `explain_test.go`.
-- Completed `backend/cmd/api/main.go` with full middleware stack (`CORS`, `RequestID`, `Logger`, `BodySizeLimit`, `RateLimit`), conditional registry routes, and graceful shutdown.
-- Created `backend/README.md` and formatted `config.go` and `rules.go` via `gofmt -w`.
-- Created `docs/{PROJECT_CONTEXT.md,CHANGELOG.md,CURRENT_STATE.md,NEXT_STEPS.md,DECISIONS.md,HANDOVER.md}`.
+- Created root `AGENTS.md` (untracked) and git-ignored `backend/.env`.
+- Updated default `GEMINI_MODEL` to `gemini-3.5-flash-lite` (`config.go`, `gemini.go`, `.env.example`, `README.md`, `.env`) after live Gemini API rejected `gemini-1.5-flash` and `gemini-2.5-flash` with `404`.
+- Added `mergeFindings` in `backend/internal/handlers/analyze.go`, deduplication prompt guidance in `prompt.go`, and `TestAnalyzeHandler_MergesDuplicateAIFindings` in `analyze_test.go`.
+- Verified live `/api/health`, `/api/analyze`, and `/api/explain` against `gemini-3.5-flash-lite`.
 
 ## 4. Files Created/Modified in Repository
 
@@ -43,25 +46,25 @@ Live external integrations (real Gemini API, `gno test`/`gnodev`, Testnet/Mainne
 
 ## 5. Features Completed vs. In Progress
 
-### Completed & Offline-Verified
+### Completed & Verified
 - Project config & API contract models (`internal/config`, `internal/models`)
 - Request validation & middleware (`internal/validator`, `internal/middleware`)
 - Expirable LRU cache (`internal/cache`)
 - Non-executing Gno AST parser (`internal/services/parser`)
 - All 6 static rules `RG-001`..`RG-006` + orchestrator (`internal/services/analyzer`)
-- Gemini client, prompt builder, strict JSON/AST/evidence validator, `MOCK_AI` mode (`internal/services/ai`)
+- Gemini client, prompt builder, strict JSON/AST/evidence validator, `MOCK_AI` mode, **and live `MOCK_AI=false` smoke tests with `gemini-3.5-flash-lite`** (`internal/services/ai`)
 - Canonical report hashing, QEval struct parsing, `Publish`/`Verify` client logic (`internal/services/registry`)
-- HTTP handlers + router + graceful shutdown (`internal/handlers`, `cmd/api/main.go`)
+- HTTP handlers (including `mergeFindings` deduplication) + router + graceful shutdown (`internal/handlers`, `cmd/api/main.go`)
 
 ### Pending / External Verification Required
-- Live `MOCK_AI=false` test against Gemini API (`GEMINI_API_KEY`)
 - Docker image build and Fly.io deployment (`fly deploy`)
 - Local `gno test` / `gnodev` verification of `gno/report_registry/report_registry.gno`
-- Testnet and Mainnet deployment of `report_registry.gno` and live `ENABLE_REGISTRY=true` publish/verify roundtrip
+- Testnet and Mainnet deployment of `report_registry.gno` and live `ENABLE_REGISTRY=true` publish/verify roundtrip (and verifying active Testnet RPC URL since `https://rpc.testnet.gno.land/` returned `"unreachable"`)
 
 ## 6. Outstanding Bugs & Errors Encountered
 
 - **No open bugs in tested code.**
+- Security note (`2026-12-13`): An earlier `source backend/.env` shell error exposed the previous local `GEMINI_API_KEY` in terminal output. Git tracking/diffs were audited clean (`backend/.env` remains ignored and untracked), and the key is being rotated.
 - Previously resolved issues:
   - `abci.ResponseQuery` in `gnolang/gno v1.1.0` embeds `ResponseBase`; struct literals must nest `Data` inside `ResponseBase`.
   - Earlier `go mod tidy` resolved `google.golang.org/api v0.247.0` instead of `v0.318.0` (which requires Go `>=1.26.0`) and keeps `go 1.24.0` working cleanly.
@@ -107,8 +110,10 @@ mise exec go@1.24.13 -- go run ./cmd/api
 
 ## 10. Exact Next Task & Risks to Avoid
 
-- **Exact next task:** Configure `.env` (git-ignored) with a valid `GEMINI_API_KEY`, run a live smoke test of `/api/health`, `/api/analyze`, and `/api/explain` with `MOCK_AI=false`, and deploy to Fly.io with `ENABLE_REGISTRY=false`.
+- **Exact next task:** Review/commit `AGENTS.md` and the `gemini-3.5-flash-lite` + `mergeFindings` updates (with user approval), build/deploy to Fly.io with `ENABLE_REGISTRY=false`, and verify public `/api/health` and `/api/analyze`.
 - **Things to avoid:**
+  - Do **not** revert `GEMINI_MODEL` back to `gemini-1.5-flash` or `gemini-2.5-flash` (both return `404` on `v1beta`).
+  - Do **not** `source backend/.env` directly in bash (unquoted spaces in `.env` cause shell errors/secret leakage); let `godotenv` load `.env`.
   - Do **not** upgrade `google.golang.org/api` to `v0.318.0+` unless also upgrading `go.mod` and `Dockerfile` to Go 1.26+.
   - Do **not** loosen `ai/validate.go` (`DisallowUnknownFields`, AST line cross-check, or source evidence check) if Gemini returns extra fields — adjust `prompt.go` or model settings instead.
   - Do **not** execute submitted `.gno` code anywhere in `parser` or `analyzer`.

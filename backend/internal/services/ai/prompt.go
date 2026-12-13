@@ -66,6 +66,7 @@ func BuildExplainPrompt(source, filename string, parsed *parser.ParsedContract, 
 
 	b.WriteString("Required JSON schema:\n")
 	b.WriteString(explainSchema)
+	b.WriteString("\n\nOnly include AI findings NOT already covered by <FINDINGS>, or that add meaningfully different context. Do not repeat static findings verbatim; if <FINDINGS> fully covers the issues, return \"findings\": [].")
 
 	return b.String()
 }

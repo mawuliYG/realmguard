@@ -38,7 +38,7 @@ type Config struct {
 func Load() (*Config, error) {
 	cfg := &Config{
 		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
-		GeminiModel:         getEnvOrDefault("GEMINI_MODEL", "gemini-1.5-flash"),
+		GeminiModel:         getEnvOrDefault("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 		MockAI:              getEnvBool("MOCK_AI", false),
 		GnoNetwork:          strings.ToLower(getEnvOrDefault("GNO_NETWORK", "testnet")),
 		GnoMainnetRPCURL:    getEnvOrDefault("GNO_MAINNET_RPC_URL", "https://rpc.gno.land/"),

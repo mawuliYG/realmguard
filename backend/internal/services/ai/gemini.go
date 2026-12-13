@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	defaultModelName     = "gemini-1.5-flash"
+	defaultModelName     = "gemini-3.5-flash-lite"
 	defaultClientTimeout = 15 * time.Second
 	healthCheckTimeout   = 3 * time.Second
 )

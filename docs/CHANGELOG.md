@@ -42,4 +42,15 @@ All notable changes to the RealmGuard repository are recorded chronologically he
 
 ### Git Repository Initialization
 - **Created** root `.gitignore` (excludes `.env*` except `.env.example`, keys/credentials, test/coverage outputs, frontend `node_modules/`/`dist/`, and editor/OS artifacts without duplicating `backend/.gitignore`).
-- **Initialized** Git repository at `/home/ygmawuli/Work/realmguard` (`Initial commit: RealmGuard project baseline`).
+- **Initialized** Git repository at `/home/ygmawuli/Work/realmguard` (`Initial commit: RealmGuard project baseline`, `9688150`).
+
+### Agent Protocol & Live Gemini API Verification (`MOCK_AI=false`)
+- **Created** root `AGENTS.md` establishing onboarding, Git, proportional documentation, handover, accuracy, and project-invariant rules (untracked, not yet committed).
+- **Modified** `backend/internal/config/config.go`, `backend/internal/services/ai/gemini.go`, `backend/.env.example`, and `backend/README.md`:
+  - Updated default `GEMINI_MODEL` from `gemini-1.5-flash` to `gemini-3.5-flash-lite` after live `v1beta` API calls returned HTTP `404` for `gemini-1.5-flash` and `gemini-2.5-flash`.
+- **Modified** `backend/internal/services/ai/prompt.go`, `backend/internal/handlers/analyze.go`, and `backend/internal/handlers/analyze_test.go`:
+  - Strengthened `BuildExplainPrompt` to avoid echoing static findings verbatim.
+  - Added `mergeFindings`, `findingLocKey`, and `mergeFindingPair` in `analyze.go` to prevent duplicate finding IDs when Gemini returns `"source": "both"` entries matching static findings.
+  - Added `TestAnalyzeHandler_MergesDuplicateAIFindings` in `analyze_test.go`.
+- **Verified** live Gemini API (`MOCK_AI=false`, `ENABLE_REGISTRY=false`) across `GET /api/health`, `POST /api/analyze` (`vault.gno`, `pointer_leak.gno`, `safe_counter.gno`, `malformed.gno`), and `POST /api/explain`.
+- **Security Audit & Key Rotation:** Confirmed `backend/.env` remains git-ignored and untracked, and verified zero secrets in tracked files, `AGENTS.md`, or `git diff` after an accidental shell error output during live testing; local API key rotated/being replaced cleanly in `backend/.env`.

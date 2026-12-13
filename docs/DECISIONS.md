@@ -37,3 +37,9 @@
 
 - **Decision:** Placed persistent tracking files under `realmguard/docs/` rather than `realmguard/backend/docs/`.
 - **Reasoning:** Keeps `realmguard/backend/` strictly aligned with the exact repository layout specified in Section 1 of the backend specification while documenting the whole project.
+
+## 8. Default `GEMINI_MODEL` (`gemini-3.5-flash-lite`) & Finding Deduplication
+
+- **Decision:** Updated default `GEMINI_MODEL` from `gemini-1.5-flash` to `gemini-3.5-flash-lite` and added `mergeFindings` in `backend/internal/handlers/analyze.go`.
+- **Reasoning:** Live Gemini `v1beta` `generateContent` requests returned HTTP `404` for both `gemini-1.5-flash` and `gemini-2.5-flash` (explicitly recommending `models/gemini-3.5-flash-lite`), and `gemini-3.5-flash-lite` returned echoed static finding IDs (`source: "both"`) that previously caused duplicate findings when appended blindly.
+- **Reversibility:** `GEMINI_MODEL` remains configurable via environment variable; `mergeFindings` preserves distinct AI findings while folding `"both"` entries cleanly into existing static findings.

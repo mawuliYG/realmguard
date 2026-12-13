@@ -171,7 +171,7 @@ If not found: `{ "found": false, ... }` with HTTP `200`.
 | Variable | Default | Description |
 |---|---|---|
 | `GEMINI_API_KEY` | *(required unless `MOCK_AI=true`)* | Google Gemini API key |
-| `GEMINI_MODEL` | `gemini-1.5-flash` | Gemini model ID |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID |
 | `MOCK_AI` | `false` | Use deterministic canned AI responses (for local dev/CI) |
 | `GNO_NETWORK` | `testnet` | Target Gno network (`testnet` or `mainnet`) |
 | `GNO_MAINNET_RPC_URL` | `https://rpc.gno.land/` | Mainnet (`gnoland-1`) RPC endpoint |

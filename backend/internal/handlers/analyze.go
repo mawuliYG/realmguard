@@ -89,12 +89,7 @@ func (h *AnalyzeHandler) Post(c *gin.Context) {
 			if strings.TrimSpace(aiRes.Summary) != "" {
 				summary = aiRes.Summary
 			}
-			for _, f := range aiRes.Findings {
-				if f.File == "" {
-					f.File = req.Filename
-				}
-				mergedFindings = append(mergedFindings, f)
-			}
+			mergedFindings = mergeFindings(mergedFindings, aiRes.Findings, req.Filename)
 		}
 	}
 
@@ -132,6 +127,58 @@ func (h *AnalyzeHandler) Post(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, resp)
+}
+
+func mergeFindings(staticFindings, aiFindings []models.Finding, filename string) []models.Finding {
+	out := make([]models.Finding, len(staticFindings))
+	copy(out, staticFindings)
+
+	byID := make(map[string]int, len(out))
+	byLoc := make(map[string]int, len(out))
+	for i, f := range out {
+		if f.ID != "" {
+			byID[f.ID] = i
+		}
+		byLoc[findingLocKey(f)] = i
+	}
+
+	nextAI := 1
+	for _, af := range aiFindings {
+		if af.File == "" {
+			af.File = filename
+		}
+		if idx, ok := byID[af.ID]; ok {
+			out[idx] = mergeFindingPair(out[idx], af)
+			continue
+		}
+		if idx, ok := byLoc[findingLocKey(af)]; ok {
+			out[idx] = mergeFindingPair(out[idx], af)
+			continue
+		}
+		if af.ID == "" || strings.HasPrefix(af.ID, "RG-") {
+			af.ID = fmt.Sprintf("ai-%d", nextAI)
+			nextAI++
+		}
+		out = append(out, af)
+	}
+	return out
+}
+
+func findingLocKey(f models.Finding) string {
+	return fmt.Sprintf("%d|%s|%s", f.Line, strings.ToLower(strings.TrimSpace(f.Function)), strings.ToLower(strings.TrimSpace(f.Title)))
+}
+
+func mergeFindingPair(base, extra models.Finding) models.Finding {
+	base.Source = "both"
+	extraExp := strings.TrimSpace(extra.Explanation)
+	if extraExp != "" && extraExp != strings.TrimSpace(base.Explanation) && !strings.Contains(base.Explanation, extraExp) {
+		base.Explanation = base.Explanation + " AI note: " + extraExp
+	}
+	extraRec := strings.TrimSpace(extra.Recommendation)
+	if extraRec != "" && extraRec != strings.TrimSpace(base.Recommendation) && !strings.Contains(base.Recommendation, extraRec) {
+		base.Recommendation = base.Recommendation + " AI note: " + extraRec
+	}
+	return base
 }
 
 func buildFunctionInfos(astFuncs []parser.FunctionAST, findings []models.Finding) []models.FunctionInfo {

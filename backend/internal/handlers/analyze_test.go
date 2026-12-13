@@ -182,3 +182,72 @@ func TestAnalyzeHandler_AIFailureFallsBackToStatic(t *testing.T) {
 	assert.Contains(t, resp.Summary, "Static analysis completed for vault.gno")
 	assert.NotEmpty(t, resp.Findings)
 }
+
+type echoingExplainer struct{}
+
+func (echoingExplainer) Explain(ctx context.Context, source, filename string, parsed *parser.ParsedContract, findings []models.Finding) (*ai.AIResult, error) {
+	return &ai.AIResult{
+		Summary: "Echo plus new AI insight.",
+		Findings: []models.Finding{
+			{
+				ID:             findings[0].ID,
+				Title:          findings[0].Title,
+				Severity:       findings[0].Severity,
+				Source:         "both",
+				File:           filename,
+				Line:           findings[0].Line,
+				Function:       findings[0].Function,
+				Evidence:       findings[0].Evidence,
+				Explanation:    findings[0].Explanation,
+				Recommendation: findings[0].Recommendation,
+				Confidence:     findings[0].Confidence,
+			},
+			{
+				ID:             "ai-1",
+				Title:          "Single Owner Centralization",
+				Severity:       "Informational",
+				Source:         "ai",
+				File:           filename,
+				Line:           14,
+				Function:       "SetOwner",
+				Evidence:       "owner = newOwner",
+				Explanation:    "Owner rotation happens immediately without a two-step transfer.",
+				Recommendation: "Consider two-step ownership transfer.",
+				Confidence:     "Medium",
+			},
+		},
+	}, nil
+}
+
+func TestAnalyzeHandler_MergesDuplicateAIFindings(t *testing.T) {
+	r, _ := setupAnalyzeRouter(102400, 5000, echoingExplainer{})
+	vault := readSampleFile(t, "vault.gno")
+
+	payload, err := json.Marshal(models.AnalyzeRequest{
+		Filename:   "vault.gno",
+		SourceCode: vault,
+	})
+	require.NoError(t, err)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/analyze", bytes.NewReader(payload))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	r.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusOK, w.Code)
+	var resp models.AnalyzeResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	assert.True(t, resp.Metadata.AIUsed)
+
+	// Static finds 2 RG-001 findings + 1 distinct AI finding = 3 total (no duplicate RG-001-f1).
+	require.Len(t, resp.Findings, 3)
+	ids := make(map[string]int)
+	for _, f := range resp.Findings {
+		ids[f.ID]++
+	}
+	assert.Equal(t, 1, ids["RG-001-f1"])
+	assert.Equal(t, 1, ids["RG-001-f2"])
+	assert.Equal(t, 1, ids["ai-1"])
+	assert.Equal(t, "both", resp.Findings[0].Source)
+}

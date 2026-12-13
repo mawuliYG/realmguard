@@ -2,10 +2,11 @@
 
 Last verified: `2026-12-13`
 
-## Working & Verified (Offline / Unit & Handler Tests)
+## Working & Verified
 
+### Offline Unit & Handler Tests (`MOCK_AI=true`)
 - **Configuration & Models** (`internal/config`, `internal/models`):
-  - Loads env vars, validates `GNO_NETWORK` (`testnet` | `mainnet`), byte/line/cache limits, and `GEMINI_API_KEY` requirement when `MOCK_AI=false`.
+  - Loads env vars, validates `GNO_NETWORK` (`testnet` | `mainnet`), byte/line/cache limits, and `GEMINI_API_KEY` requirement when `MOCK_AI=false`. Default `GEMINI_MODEL` is `gemini-3.5-flash-lite`.
 - **Input Validator & Middleware** (`internal/validator`, `internal/middleware`):
   - Enforces empty checks (`400`), `MAX_SOURCE_BYTES` / `MAX_SOURCE_LINES` (`413`), `BodySizeLimit`, CORS, `X-Request-ID`, body-less request logger, and per-IP rate limiting (`429`).
 - **Expirable LRU Cache** (`internal/cache`):
@@ -19,18 +20,25 @@ Last verified: `2026-12-13`
 - **Registry Hashing, QEval Parsing & Mock RPC** (`internal/services/registry`):
   - Deterministic `CanonicalizeReport`, `ComputeHashes`, `parseQEvalReport` (found / zero-value / malformed), hex validation against QEval injection, `ExplorerURL`, and mocked `Health`/`Verify` verified.
 - **HTTP Handlers & Server Binary** (`internal/handlers`, `cmd/api`):
-  - `/api/analyze` (400, 413, 422, 200 with `MOCK_AI=true`, AI failure fallback to static-only), `/api/explain` (404, 200 with `MOCK_AI=true`, 502 on AI failure) verified with `httptest`.
+  - `/api/analyze` (400, 413, 422, 200 with `MOCK_AI=true`, AI failure fallback to static-only, duplicate/`both` AI finding merging), `/api/explain` (404, 200 with `MOCK_AI=true`, 502 on AI failure) verified with `httptest`.
   - Binary builds cleanly with `go build ./cmd/api` and `go vet ./...` reports zero issues.
+
+### Live External Smoke Tests (`MOCK_AI=false`, `ENABLE_REGISTRY=false`, `gemini-3.5-flash-lite`)
+- `GET /api/health` → `200`: `gemini: "connected"` (live `ListModels` check), `gnoRpc: "unreachable"` (against `https://rpc.testnet.gno.land/`).
+- `POST /api/analyze` on `samples/vault.gno` → `200` (`aiUsed: true`, `riskLevel: "HIGH"`, 2 non-duplicate `RG-001` findings + AI summary + disclaimer).
+- `POST /api/explain` on cached `vault.gno` analysis → `200` (grounded plain-text remediation answer).
+- `POST /api/analyze` on `samples/pointer_leak.gno` → `200` (`aiUsed: true`, `riskLevel: "MEDIUM"`, `RG-002-f1`).
+- `POST /api/analyze` on `samples/safe_counter.gno` → `200` (`aiUsed: true`, `riskLevel: "INFO"`, 0 findings).
+- `POST /api/analyze` on `samples/malformed.gno` → `422` (`syntax error at line 9, column 3: expected '}', found 'EOF'`).
 
 ## Implemented but Untested Against Live External Systems
 
-- **Live Gemini API (`MOCK_AI=false`)**: Real HTTP calls in `internal/services/ai/gemini.go` (`Explain`, `Answer`, `Health`) have NOT been tested against a live `GEMINI_API_KEY`.
 - **Live Gno RPC & On-Chain Realm (`ENABLE_REGISTRY=true`)**:
   - `backend/gno/report_registry/report_registry.gno` has NOT been tested with `gno test` / `gnodev` (no `gno` CLI installed on host) and is NOT yet deployed to Testnet or Mainnet.
   - `Client.Publish` and live `Client.Verify` against real Gno Testnet/Mainnet RPC nodes are NOT yet tested end-to-end.
 - **Handlers for Health & Registry HTTP Routes**: `handlers/health.go` and `handlers/registry.go` compile cleanly, but do not yet have dedicated `httptest` unit tests (`health_test.go` / `registry_test.go` were not in the required test list).
 - **Docker & Fly.io Deployment**: `Dockerfile` and `fly.toml` have NOT been built/run locally (`docker` CLI returned permission denied on `/var/run/docker.sock`) or deployed to Fly.io (`flyctl` not installed).
-- **Git Repository**: Initialized at `/home/ygmawuli/Work/realmguard` with root `.gitignore` and baseline commit (no remote configured/pushed).
+- **Git Repository**: Initialized at `/home/ygmawuli/Work/realmguard` (`master`, commit `9688150`); local uncommitted changes exist for `GEMINI_MODEL` update, finding deduplication, docs, and untracked `AGENTS.md` (and git-ignored `backend/.env`).
 
 ## Known Limitations
 
