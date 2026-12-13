@@ -1,6 +1,6 @@
 package report_registry
 
-import "std"
+import "chain/runtime"
 
 var reports map[string]Report
 
@@ -9,7 +9,7 @@ type Report struct {
 	SourceHash         string
 	AnalyzerVersion    string
 	RiskClassification string
-	Publisher          std.Address
+	Publisher          address
 	PublishedAt        int64
 }
 
@@ -17,15 +17,17 @@ func init() {
 	reports = make(map[string]Report)
 }
 
-func Publish(reportHash, sourceHash, analyzerVersion, risk string) string {
-	caller := std.PrevRealm().Addr()
+// Publish records a report keyed by reportHash. As a crossing function, cur is
+// injected by the runtime and cur.Previous() identifies the immediate caller.
+func Publish(cur realm, reportHash, sourceHash, analyzerVersion, risk string) string {
+	caller := cur.Previous().Address()
 	reports[reportHash] = Report{
 		ReportHash:         reportHash,
 		SourceHash:         sourceHash,
 		AnalyzerVersion:    analyzerVersion,
 		RiskClassification: risk,
 		Publisher:          caller,
-		PublishedAt:        std.GetHeight(),
+		PublishedAt:        runtime.ChainHeight(),
 	}
 	return reportHash
 }
