@@ -8,12 +8,11 @@
 - **Backend root:** `/home/ygmawuli/Work/realmguard/backend`
 - **Frontend root:** `/home/ygmawuli/Work/realmguard/frontend`
 - **Docs root:** `/home/ygmawuli/Work/realmguard/docs`
-- **Git status:** `main` at `ff2743e` (`Merge origin/main frontend build into local backend docs/registry work`), `main...origin/main [ahead 3]`.
-  - **Committed (already in HEAD):** `ff2743e` merge commit; `1410f2d` docs; `ce96ee3` registry migration/tests (and earlier history as shown by `git log`).
-  - **Modified tracked (uncommitted, current working tree):** frontend P0 integration/validation fixes (`frontend/src/types/index.ts`, `frontend/src/lib/api-client.ts`, `frontend/src/lib/analysis-engine.ts`, `frontend/src/lib/format.ts`, `frontend/src/constants/analysis.ts`, `frontend/src/hooks/useAnalysisForm.ts`, `frontend/src/components/ui/UploadDropzone.tsx`, `frontend/src/components/dashboard/AnalysisWorkspace.tsx`, `frontend/src/components/views/DocumentationView.tsx`, `frontend/src/data/mock-data.ts`), Vitest setup workaround (`frontend/src/test/setup.ts`), and docs (`docs/CHANGELOG.md`, `docs/CURRENT_STATE.md`, `docs/NEXT_STEPS.md`, `docs/PROJECT_CONTEXT.md`, `docs/HANDOVER.md`).
-  - **Untracked (`git ls-files --others --exclude-standard`):** `frontend/src/lib/__tests__/analysis-contract.test.ts`.
-  - **Ignored (expected):** `backend/.env`, `frontend/node_modules/`, `frontend/dist/`.
-  - **Untested against live infra:** live frontend<->backend browser/CORS integration, Docker/Fly deploy, public Gno Testnet/Mainnet publish/verify. Local `gnodev` publish/verify roundtrip remains verified (local chain only, documented earlier).
+- **Git snapshot before the documentation commit:** `main` at `38b7a64a9421e971fde85c2aa0665f68895ba341`, five commits ahead of the existing local `origin/main` reference. The five tracking docs were the only modified files, with nothing staged and nothing untracked. The documentation commit brings the expected count to six ahead with a clean working tree. The local reference may differ from GitHub.
+- **Committed:** `38b7a64a9421e971fde85c2aa0665f68895ba341` contains the frontend API fixes and both regression test files, following `562ad96` (frontend P0 integration), `ff2743e` (frontend merge), `1410f2d` (registry docs), and `ce96ee3` (realm migration and tests).
+- **Pending at the snapshot:** the documentation-only commit covers `docs/{CHANGELOG,CURRENT_STATE,HANDOVER,NEXT_STEPS,PROJECT_CONTEXT}.md`.
+- **Verified after implementation:** frontend lint, typecheck, build, and 28 tests across two files under cached pnpm 10.34.10, plus offline Go tests, Gno lint, four Gno realm tests, and both Git whitespace checks.
+- **Reported previously:** live Gemini smoke tests, the local `gnodev` roundtrip, and a user-reported browser analyze success. The final browser/CORS matrix, Docker/Fly, and public Testnet/Mainnet verification remain pending.
 
 ## 2. Current Development Status
 
@@ -71,7 +70,7 @@ The Gno report registry is migrated to the installed **v1.8.1** toolchain, passe
 
 ## 6. Outstanding Bugs & Errors Encountered
 
-- **No open bugs in tested code.**
+- Frontend explain and registry UI wiring, sample trust/metrics, and UI network alignment remain open. See `docs/NEXT_STEPS.md`.
 - Security note (`2026-12-13`): An earlier `source backend/.env` shell error exposed the previous local `GEMINI_API_KEY` in terminal output. Git tracking/diffs were audited clean (`backend/.env` remains ignored and untracked), and the key is being rotated.
 - Previously resolved issues:
   - `abci.ResponseQuery` in `gnolang/gno v1.1.0` embeds `ResponseBase`; struct literals must nest `Data` inside `ResponseBase`.
@@ -108,6 +107,8 @@ Documentation review re-run after the edits in this session:
 - `gno test . -v` -> **PASS** (exit 0; 4 tests)
 
 ## 8. Commands to Build, Run, and Test
+
+From `frontend/` with installed dependencies and pinned pnpm 10.34.10, run `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run`, and `pnpm run build`. All passed on the readiness diff. Run `git diff --check` and `git diff --check origin/main...HEAD` from the repository root. See `docs/CURRENT_STATE.md` for the exact offline dependency settings used for Go and Gno.
 
 Note: `go` is installed via `mise` (`go@1.24.13`), not on the default system `PATH` unless activated. Prefix commands with `GOTOOLCHAIN=local mise exec go@1.24.13 --` (or run `mise use -g go@1.24.13`).
 
@@ -157,11 +158,12 @@ Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/regis
 2. `backend/cmd/api/main.go` (`setupRouter`)
 3. `backend/internal/services/ai/gemini.go` & `backend/internal/services/ai/validate.go` (when testing live Gemini `MOCK_AI=false`)
 4. `backend/gno/report_registry/{report_registry.gno,report_registry_test.gno,gnomod.toml}` and `backend/internal/services/registry/publisher.go` (when testing local `gnodev` / Testnet / Mainnet publishing)
-5. `backend/Dockerfile` & `backend/fly.toml` (for Fly.io deployment)
+5. `frontend/src/lib/api-client.ts` (`assertAnalyzeResponse` and request error classification), `frontend/src/lib/analysis-engine.ts` (`runAnalysis`, `toAnalysisRecord`), `frontend/src/lib/fingerprint.ts`, and `frontend/src/components/analysis/ReportModal.tsx` for frontend review.
+6. `backend/Dockerfile` & `backend/fly.toml` (for future Fly.io deployment)
 
 ## 10. Exact Next Task & Risks to Avoid
 
-- **Exact next task:** The local `gnodev` roundtrip is complete. Proceed with the existing Fly.io deployment priority (`ENABLE_REGISTRY=false`), then deploy the realm to public Testnet with faucet funding. Deployment and commits still require explicit user approval.
+- **Exact next task:** Obtain explicit authorization for remote synchronization and check GitHub divergence before any push. Agree on the shared product specification, API contract, and ownership with both developers. Record the final browser verification separately before deployment.
 - **Things to avoid:**
   - Do **not** describe the local `gnodev` tx (`4c58e594...`) as a public Gno Testnet/Mainnet transaction; it exists only on the local chain. `network: "testnet"` and the Gnoscan URL are configuration-derived labels.
   - Do **not** print, log, `source`, or commit `GNO_DEPLOYER_MNEMONIC` / `backend/.env`; keep the phrase on a single line and inject it as a secret.

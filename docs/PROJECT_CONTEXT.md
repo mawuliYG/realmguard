@@ -8,9 +8,11 @@
 
 ## Current Frontend/Backend Contract Notes (P0)
 
-- Backend `POST /api/analyze` response is the source of truth: `analysisId`, `filename`, `analyzerVersion`, `riskClassification`, `summary`, `functions`, `findings`, `metadata.{analyzedAt,staticRuleCount,staticFindings,aiFindings,aiUsed,parserErrors}`, `disclaimer`.
-- Frontend uses a strict adapter/validation layer to map backend fields into UI records (`analysisId -> id`, `riskClassification -> riskLevel`, `metadata.analyzedAt -> createdAt/metadata.timestamp`) while preserving backend metadata/analyzer version.
-- Frontend source validation is aligned to backend defaults: 100 KB (`MAX_SOURCE_BYTES=102400`) and 5000 lines (`MAX_SOURCE_LINES=5000`), with UTF-8 byte counting and clear 413 handling. Backend-configured limits remain authoritative.
+- The frontend contract fix is in local commit `38b7a64a9421e971fde85c2aa0665f68895ba341`. The backend `POST /api/analyze` response is the source of truth (actual `backend/internal/models/models.go`): `id`, `summary`, `riskLevel`, `functions`, `findings`, `metadata.{analyzerVersion,parserErrors,aiUsed,timestamp}`, `disclaimer`.
+- Frontend uses a strict adapter/validation layer to map backend fields into UI records (`id -> id`, `riskLevel -> riskLevel`, `metadata.timestamp -> createdAt/metadata.timestamp`) while preserving backend metadata/analyzer version and AI/parser metadata. The backend does not return top-level `filename`/analyzer version or metadata count fields; the UI preserves the user-supplied filename and does not invent missing backend metadata.
+- Frontend validation uses fixed defaults of 102400 UTF-8 bytes and 5000 lines. The browser also counts bare CR as a separator. Go counts LF and applies its configured source limits and a separate JSON request body cap.
+- Report fingerprints shown in the UI identify browser payloads. They use Web Crypto SHA-256 where available and an explicitly labeled 32-bit FNV-1a checksum otherwise. The registry's canonical SHA-256 report and source hashes are computed by the backend and returned by publish.
+- A configured endpoint can fall back to demo on a connection failure, a client timeout, or HTTP 502/503/504 when the setting is enabled. Input rejection, invalid API data, and local report-processing failures surface as errors.
 
 ## Objectives
 
@@ -23,7 +25,7 @@
 ## Architecture
 
 ```text
-React Frontend (external)
+React/Vite Frontend (frontend/)
         | HTTP/JSON (/api/*)
         v
 RealmGuard Backend (cmd/api/main.go, Gin)

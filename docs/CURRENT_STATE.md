@@ -48,16 +48,16 @@ Last verified: `2026-12-14`
 
 ## Implemented but Untested Against Live External Systems
 
-- **Frontend (merged, P0 integration fixes in working tree; automated checks passing, live integration not verified):** Ernest's frontend (`frontend/`, commit `05a6578`) is merged into local `main` (`ff2743e`). Uncommitted P0 fixes align the frontend analyze adapter to the actual backend contract (`analysisId`/`riskClassification`/`metadata.analyzedAt` + preserved metadata/analyzer version) and align frontend source validation/UI copy to backend defaults (100 KB / 5000 lines, UTF-8 byte counting, clear 413 handling). Demo mode remains distinct from live API results.
-  - Verified on 2026-12-14 (pinned `pnpm@10.34.10` via `npx`, `pnpm install --frozen-lockfile`, no `package.json`/lockfile changes): `pnpm run lint` PASS, `pnpm run typecheck` PASS, `pnpm run test:run` PASS (**1 file, 10 tests passed**), `pnpm run build` PASS, `git diff --check` PASS.
-  - Test-environment note: on Node 26, global `localStorage` can be a broken accessor without `--localstorage-file`; `frontend/src/test/setup.ts` installs a scoped in-memory Storage fallback for tests (jsdom remains configured). App behavior unchanged.
-  - **Not yet verified:** live frontend<->backend integration against a running backend, browser CORS/preflight behavior, real analyze/explain flows in UI, registry publish/verify UI flows (not implemented), Docker/Fly/public Testnet.
+- **Frontend automated verification (2026-12-14):** installed dependencies and cached pnpm 10.34.10 passed `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run` (28 tests in two files), and `pnpm run build`. The analyze contract in `38b7a64a9421e971fde85c2aa0665f68895ba341` matches the Go response. The adapter retains the server timestamp and metadata, submitted filename, and disclaimer. The browser labels its local fingerprint SHA-256 when Web Crypto is available and FNV-1a 32-bit otherwise.
+- **Demo fallback:** a configured API can fall back on an unreachable request, a client deadline, or HTTP 502/503/504 when enabled. Backend input rejection, malformed responses, and local report-processing errors propagate. With no endpoint the frontend uses its standalone demo engine.
+- **Reported browser result and open checks:** the user reported a successful prior browser analysis run. The tracked record does not identify the exact revision or CORS, 413, and fallback coverage. This session ran automated checks only. Repeat the browser matrix with the final revision under separate authorization.
+- **Incomplete UI:** explain and verify client helpers have no UI callers, publish has no UI, and the trust panel, metrics, and network selector still use sample or local state.
 - **Public Gno RPC & On-Chain Realm (`ENABLE_REGISTRY=true`)**:
   - `backend/gno/report_registry/report_registry.gno` passes local `gno lint .` / `gno test . -v` and has completed a local `gnodev` publish/verify roundtrip, but has NOT been deployed to public Testnet or Mainnet.
   - `Client.Publish` and `Client.Verify` against public Gno Testnet/Mainnet RPC nodes are NOT yet tested end-to-end.
 - **Handlers for Health & Registry HTTP Routes**: `handlers/health.go` and `handlers/registry.go` compile cleanly, but do not yet have dedicated `httptest` unit tests (`health_test.go` / `registry_test.go` were not in the required test list).
 - **Docker & Fly.io Deployment**: `Dockerfile` and `fly.toml` have NOT been built/run locally (`docker` CLI returned permission denied on `/var/run/docker.sock`) or deployed to Fly.io (`flyctl` not installed).
-- **Git Repository:** `main` is at `ff2743e` (`ahead 3` of `origin/main`), clean before this session's uncommitted P0 frontend/docs/test changes. Current working tree contains uncommitted P0 frontend integration fixes, Vitest setup workaround, docs updates, and an untracked frontend test file; nothing staged/committed/pushed.
+- **Git snapshot before the documentation commit:** `main` at `38b7a64a9421e971fde85c2aa0665f68895ba341`, five commits ahead of local `origin/main`. Only the five tracking documents were modified and unstaged, and there were zero untracked files. The documentation-only commit adds one local commit. Check `git status --short --branch` for current state before remote synchronization.
 
 ## Known Limitations
 
@@ -91,3 +91,9 @@ Command:
 - `go vet ./...`: PASS (exit 0)
 - `go build ./cmd/api`: PASS (exit 0)
 - `git diff --check` (repository root): PASS (exit 0)
+
+## Automated Verification (2026-12-14 Readiness Work)
+
+- From `backend/`, `GOPROXY=off GOSUMDB=off GOTELEMETRY=off MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 ./...` passed.
+- From `backend/gno/report_registry/` with `PATH="$HOME/.gno/bin:$PATH" GNOROOT="$HOME/.gno/src" GOPROXY=off GOSUMDB=off`, `gno lint .` and `gno test . -v` passed (four tests).
+- From the repository root, `git diff --check` and `git diff --check origin/main...HEAD` passed.
