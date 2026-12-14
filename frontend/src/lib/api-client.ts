@@ -14,7 +14,7 @@ import type {
 export class ApiError extends Error {
   readonly status: number;
 
-  constructor(message: string, status = 0) {
+  constructor(message: string, status = 0, readonly demoEligible = false) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -57,24 +57,32 @@ async function request<T>(
       }
 
       throw new ApiError(
-        body?.error ||
+        typeof body?.error === 'string' && body.error.trim() ? body.error :
           `RealmGuard API request failed with status ${response.status}.`,
         response.status,
+        [502, 503, 504].includes(response.status),
       );
     }
 
-    return (await response.json()) as T;
+    try {
+      return (await response.json()) as T;
+    } catch (error) {
+      if (controller.signal.aborted) throw error;
+      throw new ApiError('The RealmGuard API returned an unreadable or malformed JSON response.', 502);
+    }
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
     }
 
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiError('The RealmGuard API request timed out.', 408);
+    if (controller.signal.aborted) {
+      throw new ApiError('The RealmGuard API request timed out.', 408, true);
     }
 
     throw new ApiError(
       'Unable to reach the RealmGuard API. Check the endpoint and CORS configuration.',
+      0,
+      true,
     );
   } finally {
     clearTimeout(timeout);
@@ -163,15 +171,13 @@ function assertAnalyzeResponse(value: unknown): asserts value is ApiAnalyzeRespo
   const response = expectRecord(value, 'body');
 
   const metadata = expectRecord(response.metadata, 'metadata');
-  const analysisId = expectString(response.analysisId, 'analysisId');
-  const filename = expectString(response.filename, 'filename');
-  const analyzerVersion = expectString(response.analyzerVersion, 'analyzerVersion');
-  const riskClassification = expectString(response.riskClassification, 'riskClassification');
+  const id = expectString(response.id, 'id');
   const summary = expectString(response.summary, 'summary');
-  expectString(response.disclaimer, 'disclaimer');
+  const riskLevel = expectString(response.riskLevel, 'riskLevel');
+  const disclaimer = expectString(response.disclaimer, 'disclaimer');
 
-  if (!isRiskLevel(riskClassification)) {
-    throw new ApiError('The API returned an invalid analyze response (riskClassification).', 502);
+  if (!isRiskLevel(riskLevel)) {
+    throw new ApiError('The API returned an invalid analyze response (riskLevel).', 502);
   }
   if (!Array.isArray(response.functions)) {
     throw new ApiError('The API returned an invalid analyze response (functions).', 502);
@@ -184,16 +190,27 @@ function assertAnalyzeResponse(value: unknown): asserts value is ApiAnalyzeRespo
   response.functions.forEach(parseFunctionInfo);
   response.findings.forEach(parseFinding);
 
-  expectString(metadata.analyzedAt, 'metadata.analyzedAt');
-  expectInteger(metadata.staticRuleCount, 'metadata.staticRuleCount');
-  expectInteger(metadata.staticFindings, 'metadata.staticFindings');
-  expectInteger(metadata.aiFindings, 'metadata.aiFindings');
+  const analyzerVersion = expectString(metadata.analyzerVersion, 'metadata.analyzerVersion');
   expectBoolean(metadata.aiUsed, 'metadata.aiUsed');
   expectStringArray(metadata.parserErrors, 'metadata.parserErrors');
+  const timestamp = expectString(metadata.timestamp, 'metadata.timestamp');
+  // Go time.Time uses RFC 3339, with optional fractional seconds.
+  const date = timestamp.slice(0, 10);
+  const midnight = new Date(date);
+  if (
+    !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(timestamp) ||
+    !Number.isFinite(Date.parse(timestamp)) ||
+    !Number.isFinite(midnight.getTime()) ||
+    midnight.toISOString().slice(0, 10) !== date
+  ) {
+    throw new ApiError('The API returned an invalid analyze response (metadata.timestamp).', 502);
+  }
 
   // Basic semantic checks for key identifiers.
-  if (!analysisId.trim() || !filename.trim() || !analyzerVersion.trim() || !summary.trim()) {
-    throw new ApiError('The API returned an incomplete analyze response (empty required field).', 502);
+  for (const [field, value] of Object.entries({ id, summary, 'metadata.analyzerVersion': analyzerVersion, disclaimer })) {
+    if (!value.trim()) {
+      throw new ApiError(`The API returned an incomplete analyze response (empty ${field}).`, 502);
+    }
   }
 }
 

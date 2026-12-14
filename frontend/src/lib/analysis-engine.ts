@@ -308,7 +308,8 @@ export async function createDemoAnalysis(
       timestamp: createdAt,
     },
     disclaimer: DISCLAIMER_TEXT,
-    fingerprint,
+    fingerprint: fingerprint.digest,
+    fingerprintAlgorithm: fingerprint.algorithm,
     mode: 'demo',
   };
 }
@@ -317,11 +318,12 @@ export async function toAnalysisRecord(
   response: ApiAnalyzeResponse,
   input: AnalyzeInput,
 ): Promise<AnalysisRecord> {
+  const filename = input.filename;
   const fingerprint = await reportFingerprint({
-    analysisId: response.analysisId,
-    filename: response.filename,
-    analyzerVersion: response.analyzerVersion,
-    riskClassification: response.riskClassification,
+    id: response.id,
+    filename,
+    analyzerVersion: response.metadata.analyzerVersion,
+    riskLevel: response.riskLevel,
     summary: response.summary,
     functions: response.functions,
     findings: response.findings,
@@ -330,26 +332,23 @@ export async function toAnalysisRecord(
   });
 
   return {
-    id: response.analysisId,
-    filename: response.filename || input.filename,
+    id: response.id,
+    filename,
     realmPath: input.realmPath?.trim() || 'Pasted source',
-    createdAt: response.metadata.analyzedAt,
-    riskLevel: response.riskClassification,
+    createdAt: response.metadata.timestamp,
+    riskLevel: response.riskLevel,
     summary: response.summary,
     findings: response.findings,
     functions: response.functions,
     metadata: {
-      analyzerVersion: response.analyzerVersion,
+      analyzerVersion: response.metadata.analyzerVersion,
       parserErrors: response.metadata.parserErrors,
       aiUsed: response.metadata.aiUsed,
-      timestamp: response.metadata.analyzedAt,
-      analyzedAt: response.metadata.analyzedAt,
-      staticRuleCount: response.metadata.staticRuleCount,
-      staticFindings: response.metadata.staticFindings,
-      aiFindings: response.metadata.aiFindings,
+      timestamp: response.metadata.timestamp,
     },
     disclaimer: response.disclaimer,
-    fingerprint,
+    fingerprint: fingerprint.digest,
+    fingerprintAlgorithm: fingerprint.algorithm,
     mode: 'api',
   };
 }
@@ -362,7 +361,8 @@ function delay(durationMs: number): Promise<void> {
 
 /**
  * Runs an analysis against the live backend when configured, otherwise uses the
- * deterministic local demo engine. Live failures can fall back to demo data.
+ * local demo engine. With fallback enabled, transport failures, timeouts, and
+ * HTTP 502/503/504 can switch to demo. Contract and local failures propagate.
  */
 export async function runAnalysis(
   input: AnalyzeInput,
@@ -371,15 +371,12 @@ export async function runAnalysis(
   validateSourceInput(input.sourceCode);
 
   if (settings.apiBaseUrl.trim()) {
+    let response: ApiAnalyzeResponse;
     try {
-      const response = await analyzeSource(settings.apiBaseUrl, input);
-      return {
-        analysis: await toAnalysisRecord(response, input),
-        source: 'api',
-      };
+      response = await analyzeSource(settings.apiBaseUrl, input);
     } catch (error) {
       const userError = toUserFacingApiError(error);
-      if (!settings.fallbackToDemo) {
+      if (!settings.fallbackToDemo || !(error instanceof ApiError && error.demoEligible)) {
         throw userError;
       }
 
@@ -391,6 +388,8 @@ export async function runAnalysis(
         notice: `${userError.message} Showing a local demo analysis instead (not a live backend result).`,
       };
     }
+
+    return { analysis: await toAnalysisRecord(response, input), source: 'api' };
   }
 
   await delay(DEMO_ANALYSIS_DELAY_MS);

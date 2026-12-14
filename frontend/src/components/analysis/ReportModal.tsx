@@ -89,7 +89,7 @@ export function ReportModal({ analysis, open, onClose }: ReportModalProps) {
                   void copy(analysis.fingerprint);
                 }}
               >
-                {copied ? 'Copied' : 'Copy fingerprint'}
+                {copied ? 'Copied' : 'Copy local fingerprint'}
               </Button>
             </div>
           </div>
@@ -245,12 +245,18 @@ export function ReportModal({ analysis, open, onClose }: ReportModalProps) {
               className="sm:col-span-2"
             />
             <MetadataRow
-              label="SHA-256 fingerprint"
+              label={analysis.fingerprintAlgorithm
+                ? `Local fingerprint (${analysis.fingerprintAlgorithm})`
+                : 'Local fingerprint'}
               value={analysis.fingerprint}
               mono
               className="sm:col-span-2"
             />
           </dl>
+          <p className="mt-gutter-sm text-body-sm text-outline">
+            The registry assigns its own canonical report hash when a report is published.
+            {analysis.fingerprintAlgorithm === 'FNV-1a 32-bit' && ' This local fingerprint uses a non-cryptographic checksum.'}
+          </p>
         </div>
       </div>
     </Modal>
