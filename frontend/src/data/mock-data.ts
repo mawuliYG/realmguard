@@ -1,5 +1,5 @@
 import {
-  ANALYZER_VERSION,
+  DEMO_ANALYZER_VERSION,
   COPY_FINGERPRINT_HINT,
   DISCLAIMER_TEXT,
 } from '@/constants/analysis';
@@ -102,7 +102,7 @@ function mockRecord(seed: MockRecordSeed): AnalysisRecord {
   return {
     ...seed,
     metadata: {
-      analyzerVersion: ANALYZER_VERSION,
+      analyzerVersion: DEMO_ANALYZER_VERSION,
       parserErrors: [],
       aiUsed: seed.aiUsed ?? true,
       timestamp: seed.createdAt,
@@ -338,7 +338,7 @@ export const NETWORK_LABELS = {
 } as const;
 
 export const ENGINE_INFO = {
-  version: ANALYZER_VERSION,
+  version: DEMO_ANALYZER_VERSION,
   description: 'Static + AI taint analyzer',
 } as const;
 

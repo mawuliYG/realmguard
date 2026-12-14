@@ -54,3 +54,52 @@ All notable changes to the RealmGuard repository are recorded chronologically he
   - Added `TestAnalyzeHandler_MergesDuplicateAIFindings` in `analyze_test.go`.
 - **Verified** live Gemini API (`MOCK_AI=false`, `ENABLE_REGISTRY=false`) across `GET /api/health`, `POST /api/analyze` (`vault.gno`, `pointer_leak.gno`, `safe_counter.gno`, `malformed.gno`), and `POST /api/explain`.
 - **Security Audit & Key Rotation:** Confirmed `backend/.env` remains git-ignored and untracked, and verified zero secrets in tracked files, `AGENTS.md`, or `git diff` after an accidental shell error output during live testing; local API key rotated/being replaced cleanly in `backend/.env`.
+
+### Gno v1.8.1 Report Registry Migration & Local Validation
+- **Migrated** `backend/gno/report_registry/report_registry.gno` from the removed `std` package to the v1.8.1 chain runtime:
+  - `std.Address` -> built-in `address`.
+  - `std.PrevRealm().Addr()` -> `cur.Previous().Address()` with a crossing `Publish(cur realm, ...)` signature.
+  - `std.GetHeight()` -> `runtime.ChainHeight()` from `chain/runtime`.
+  - Preserved the existing `Report` fields, report-hash lookup, map overwrite behavior, and `Render` output shape.
+- **Created** `backend/gno/report_registry/report_registry_test.gno`: Gno `_test.gno` coverage for publish/lookup, stored fields, immediate-caller publisher identity, chain height, duplicate-hash overwrite behavior, unknown-hash lookup, and rendering.
+- **Validated locally** with `gno v1.8.1` / `gnokey v1.8.1` / `gnodev v1.8.1`:
+  - `gno lint .` -> PASS.
+  - `gno test . -v` -> PASS (4 tests).
+  - Not deployed; no Testnet/Mainnet transactions were submitted.
+- **Reviewed** `backend/internal/services/registry/`: the Go `Publish` `MsgCall` still supplies four string args (the runtime injects `cur realm`), and `GetReport` remains a non-crossing QEval target. No backend code change was required.
+
+### Local Gno Registry End-to-End Integration (`gnodev`, Local Chain Only)
+- **Verified** the full analyze -> publish -> verify path against a **locally running `gnodev`** node reached at `127.0.0.1:26657`. This was **not** a public Gno Testnet or Mainnet deployment.
+  - `POST /api/analyze` on an ad-hoc `sample.gno` -> analyzer `0.1.0`, risk classification `INFO`, `aiUsed: true` (Gemini assistance enabled), zero findings.
+  - `POST /api/registry/publish` -> HTTP `200 OK`; tx hash `4c58e594f832c8d9b5c2261ca0122582acbd9f57cdc6badc0ab5212d6580cd7c`, report hash `896439057d4117dbd37bd92b8631811ec4044fc38dbf58ba81446979868e7ffc`, source hash `f938f43ee987bb6eceb695d9c00d9aa537e682a6998313c3fa9e09abebb08f6d`.
+  - `GET /api/registry/verify/:reportHash` -> HTTP `200 OK`, `found: true`, analyzer `0.1.0`, risk `INFO`, publisher `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh`, `publishedAt: 9`.
+  - Flow: source -> static analysis/Gemini -> report -> canonical JSON + SHA-256 hashes -> Go publisher -> Gno `report_registry` realm -> QEval verification.
+- **Clarified** that the response's `network: "testnet"` and constructed `https://gnoscan.io/tx/...?chainId=testnet` URL are derived from `GNO_NETWORK=testnet`; the local `gnodev` transaction does not exist on public Gno Testnet and will not appear on Gnoscan.
+- **Reviewed** publisher mnemonic handling (`backend/internal/services/registry/{client.go,publisher.go}`, `backend/internal/config/config.go`, `backend/.env.example`, `backend/README.md`): `Publish` recovers the signing key from `GNO_DEPLOYER_MNEMONIC` through `keys.NewInMemory()` and does not read the on-disk `~/.config/gno` keybase. A local `realmguard-local` key was recovered with the Gno CLI, and the same phrase was recovered with `godotenv` + `keys.NewInMemory().CreateAccount`. The earlier publish failure was an incorrectly copied multiline mnemonic; correcting the `.env` formatting resolved it.
+- **Documented** the keybase-based alternative and trade-offs in `docs/DECISIONS.md` #10. No signing architecture was changed in this task.
+- **Updated** `docs/{CURRENT_STATE,CHANGELOG,DECISIONS,NEXT_STEPS,HANDOVER,PROJECT_CONTEXT}.md` and `backend/README.md` to record the local integration and key-handling review.
+
+## 2026-12-14
+
+### Frontend/Backend P0 Integration Fixes (Committed in 562ad96) + Contract Correction (Uncommitted)
+- **Modified** `frontend/src/types/index.ts`: added raw backend analyze contract types (`ApiAnalyzeResponse` / `ApiAnalyzeMetadata`) mirroring the actual backend analyze contract (`backend/internal/models/models.go`: `id`, `riskLevel`, `summary`, `functions`, `findings`, `metadata.{analyzerVersion,parserErrors,aiUsed,timestamp}`, `disclaimer`) while keeping normalized `AnalysisRecord` fields for the UI.
+- **Modified** `frontend/src/lib/api-client.ts`: replaced loose analyze-response assertion with strict backend-contract validation for fields the backend actually provides (required fields, nested finding/function/metadata checks, required disclaimer string) and clear 502 validation errors; preserved backend metadata/analyzer version through the adapter path.
+- **Modified** `frontend/src/lib/analysis-engine.ts`: added explicit `toAnalysisRecord()` adapter mapping backend `id`->`id`, `riskLevel`->`riskLevel`, `metadata.timestamp`->`createdAt`/`metadata.timestamp`, preserved backend analyzer/AI/parser metadata, preserved user-supplied filename (backend omits top-level filename), and made demo fallback notices explicit that result is not a live backend result.
+- **Modified** `frontend/src/constants/analysis.ts`, `frontend/src/lib/format.ts`, `frontend/src/hooks/useAnalysisForm.ts`, `frontend/src/components/ui/UploadDropzone.tsx`, `frontend/src/components/dashboard/AnalysisWorkspace.tsx`, `frontend/src/components/views/DocumentationView.tsx`, `frontend/src/data/mock-data.ts`: centralized frontend source limits to backend defaults (100 KB / 5000 lines), enforced UTF-8 byte-size + line-count validation before submit/upload, surfaced backend 413 errors clearly, and kept demo analyzer labeling separate from live backend analyzer versions.
+- **Added/Updated** `frontend/src/lib/__tests__/analysis-contract.test.ts`: Vitest coverage for actual backend response mapping, missing-field rejection, invalid risk level, malformed metadata, live-vs-demo distinction, byte/line limit enforcement, multibyte UTF-8 byte counting, and 413 handling.
+- **Modified** `frontend/src/test/setup.ts`: added a scoped localStorage fallback for test setup because Node 26 exposes a broken global `localStorage` accessor when `--localstorage-file` is not provided (jsdom environment still configured); no app behavior changed.
+- **Earlier frontend verification (2026-12-14, 10-test suite):** using pinned `pnpm@10.34.10` (`npx pnpm@10.34.10 ...`) with `pnpm install --frozen-lockfile` (no `package.json`/lockfile changes), `pnpm run lint` PASS, `pnpm run typecheck` PASS, `pnpm run test:run` PASS (1 file, 10 tests passed), `pnpm run build` PASS, and `git diff --check` PASS. Live frontend<->backend integration/CORS was **not** verified in this session after the contract correction.
+
+### Frontend Analyze Commit-Readiness Fixes
+
+Frontend implementation and tests committed locally as `38b7a64a9421e971fde85c2aa0665f68895ba341`.
+
+- Corrected the wire types and adapter to mirror Go's analyze response. Preserved the submitted filename, server timestamp and metadata, and disclaimer.
+- Updated `frontend/src/lib/api-client.ts` and `frontend/src/lib/analysis-engine.ts` so configured API mode can fall back only on connection failures, request deadlines, or HTTP 502/503/504, and only when enabled. Backend input errors, contract errors, and local report processing errors propagate.
+- Updated `frontend/src/lib/fingerprint.ts`, `frontend/src/types/index.ts`, and `frontend/src/components/analysis/ReportModal.tsx` to display browser fingerprints with their algorithm. Web Crypto produces SHA-256. Where it is unavailable, the browser uses an explicitly labeled non-cryptographic FNV-1a 32-bit checksum. Registry hashes come from the backend publication response.
+- Expanded `frontend/src/lib/__tests__/analysis-contract.test.ts` and added `frontend/src/lib/__tests__/fingerprint.test.tsx`. Synchronized current-state, handover, context, and next-step docs.
+- **Automated verification of the committed frontend diff (2026-12-14):** cached pnpm 10.34.10 ran `lint`, `typecheck`, `test:run` (28 passing tests, two files), and `build` successfully with installed dependencies. Offline Go tests, Gno lint, four Gno realm tests, and both Git whitespace checks passed. The earlier browser success was reported during handoff. This session did not exercise live browser/CORS behavior, public chain endpoints, or deployment.
+
+### Credential Incident Follow-up
+
+- The project owner confirmed revocation of the Gemini API key exposed in the 2026-12-13 terminal incident. This was owner confirmation without independent verification through Google AI Studio. The prior redacted heuristic scan found no credential-pattern matches in the outgoing changes. Credential values must never be included in repository documentation or logs.

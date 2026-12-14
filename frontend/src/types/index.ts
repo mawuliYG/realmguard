@@ -35,19 +35,33 @@ export interface AnalysisMetadata {
   analyzerVersion: string;
   parserErrors: string[];
   aiUsed: boolean;
+  /** ISO timestamp used by the UI (mapped from backend metadata.timestamp for live responses). */
+  timestamp: string;
+}
+
+/** Raw response metadata from `POST /api/analyze` (backend source of truth). */
+export interface ApiAnalyzeMetadata {
+  analyzerVersion: string;
+  parserErrors: string[];
+  aiUsed: boolean;
   timestamp: string;
 }
 
 /** Raw response from `POST /api/analyze`. Mirrors backend/internal/models/models.go. */
-export interface AnalyzeResponse {
+export interface ApiAnalyzeResponse {
   id: string;
   summary: string;
   riskLevel: RiskLevel;
   functions: FunctionInfo[];
   findings: Finding[];
-  metadata: AnalysisMetadata;
+  metadata: ApiAnalyzeMetadata;
   disclaimer: string;
 }
+
+/** Backward-compatible alias for the raw backend analyze response. */
+export type AnalyzeResponse = ApiAnalyzeResponse;
+
+export type FingerprintAlgorithm = 'SHA-256' | 'FNV-1a 32-bit';
 
 /** Normalized report used by the UI. */
 export interface AnalysisRecord {
@@ -62,6 +76,7 @@ export interface AnalysisRecord {
   metadata: AnalysisMetadata;
   disclaimer: string;
   fingerprint: string;
+  fingerprintAlgorithm?: FingerprintAlgorithm;
   mode: 'api' | 'demo';
 }
 
