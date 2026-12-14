@@ -1,0 +1,568 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RealmGuard AI — Security Overview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#D2BBFF',
+        'on-primary': '#3F008E',
+        'primary-container': '#7C3AED',
+        'on-primary-container': '#EDE0FF',
+        'secondary': '#CEBDFF',
+        'on-secondary': '#381385',
+        'secondary-container': '#4F319C',
+        'on-secondary-container': '#BEA8FF',
+        'tertiary': '#7BD0FF',
+        'on-tertiary': '#00354A',
+        'tertiary-container': '#006E95',
+        'on-tertiary-container': '#CAEAFF',
+        'error': '#FFB3AD',
+        'on-error': '#68000A',
+        'error-container': '#930013',
+        'on-error-container': '#FFDAD7',
+        'warning': '#FFB95F',
+        'on-warning': '#472A00',
+        'warning-container': '#653E00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#4EDEA3',
+        'on-success': '#003824',
+        'success-container': '#005236',
+        'on-success-container': '#6FFBBE',
+        'background': '#13131A',
+        'on-background': '#E4E1EB',
+        'surface': '#13131A',
+        'surface-dim': '#13131A',
+        'surface-bright': '#393840',
+        'surface-container-lowest': '#0D0E14',
+        'surface-container-low': '#1B1B22',
+        'surface-container': '#1F1F26',
+        'surface-container-high': '#2A2931',
+        'surface-container-highest': '#34343C',
+        'on-surface': '#E4E1EB',
+        'surface-variant': '#4A4455',
+        'on-surface-variant': '#CCC3D8',
+        'outline': '#958DA1',
+        'outline-variant': '#4A4455',
+        'inverse-surface': '#E4E1EB',
+        'inverse-on-surface': '#303037',
+        'inverse-primary': '#732EE4',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alatsi"', 'sans-serif'],
+        'headline': ['"Alatsi"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Navigation Sidebar -->
+    <aside class="w-full lg:w-64 lg:min-h-[1024px] bg-surface-container-low border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between shrink-0" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="p-gutter-xl flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield_lock</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">RealmGuard AI</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline">Gno.land Security</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary navigation" class="flex flex-row lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="#overview" aria-current="page" class="flex items-center gap-gutter-md rounded bg-primary-container text-on-primary-container px-gutter-md py-gutter-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Overview</span>
+          </a>
+          <a href="#new-analysis" class="flex items-center gap-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface px-gutter-md py-gutter-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">troubleshoot</span>
+            <span data-design-text-token="label-lg">New Analysis</span>
+          </a>
+          <a href="#analysis-history" class="flex items-center gap-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface px-gutter-md py-gutter-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">Analysis History</span>
+          </a>
+          <a href="#documentation" class="flex items-center gap-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface px-gutter-md py-gutter-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg">Documentation</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface px-gutter-md py-gutter-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-gutter-xs p-gutter-xl border-t border-outline-variant">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline">Engine v2.4.1</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Static + AI taint analyzer</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-gutter-xl">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Page Header -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Security Overview</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              Audit .gno smart contracts, inspect vulnerability severity, and verify on-chain report attestations.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm self-start sm:self-auto rounded-full bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-xs">
+            <span class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Gno.land Testnet 4</span>
+          </div>
+        </header>
+
+        <!-- Security Overview Metrics -->
+        <section aria-label="Security overview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <!-- Critical vulnerabilities -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Critical vulnerabilities</h2>
+              <span class="material-symbols-outlined text-error text-title-lg" aria-hidden="true">gpp_bad</span>
+            </header>
+            <div class="flex items-baseline justify-between gap-gutter-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">3</p>
+              <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-label text-label-sm">Action required</span>
+            </div>
+          </article>
+
+          <!-- High-risk findings -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">High-risk findings</h2>
+              <span class="material-symbols-outlined text-warning text-title-lg" aria-hidden="true">warning</span>
+            </header>
+            <div class="flex items-baseline justify-between gap-gutter-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">7</p>
+              <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-gutter-xs font-label text-label-sm">Review soon</span>
+            </div>
+          </article>
+
+          <!-- Medium-risk findings -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Medium-risk findings</h2>
+              <span class="material-symbols-outlined text-tertiary text-title-lg" aria-hidden="true">shield</span>
+            </header>
+            <div class="flex items-baseline justify-between gap-gutter-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">14</p>
+              <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-tertiary-container text-on-tertiary-container px-gutter-sm py-gutter-xs font-label text-label-sm">Moderate</span>
+            </div>
+          </article>
+
+          <!-- Low-risk findings -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Low-risk findings</h2>
+              <span class="material-symbols-outlined text-success text-title-lg" aria-hidden="true">verified_user</span>
+            </header>
+            <div class="flex items-baseline justify-between gap-gutter-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">22</p>
+              <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Informational</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Primary 12-Column Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Left 8 Columns: Main Analysis Workspace + Recent Analyses -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-xl">
+
+            <!-- Main Analysis Workspace -->
+            <section aria-labelledby="workspace-heading" class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 id="workspace-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Main Analysis Workspace</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                    Paste contract code, upload a .gno file, or enter a supported Gno.land realm path.
+                  </p>
+                </div>
+
+                <!-- Source Input Mode Switcher -->
+                <div role="tablist" aria-label="Contract input method" class="inline-flex rounded bg-surface-container-lowest border border-outline-variant p-gutter-xs self-start">
+                  <button type="button" role="tab" id="tab-paste" aria-selected="true" aria-controls="panel-paste" onclick="switchInputTab(&#39;paste&#39;)" class="rounded-sm bg-primary-container text-on-primary-container px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Paste code</span>
+                  </button>
+                  <button type="button" role="tab" id="tab-upload" aria-selected="false" aria-controls="panel-upload" onclick="switchInputTab(&#39;upload&#39;)" class="rounded-sm text-on-surface-variant hover:text-on-surface px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Upload .gno</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Panel 1: Paste Contract Code -->
+              <div id="panel-paste" role="tabpanel" aria-labelledby="tab-paste" class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <label for="contract-code" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Contract source (.gno)</label>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">grc20_vault.gno</span>
+                </div>
+                <textarea id="contract-code" rows="8" spellcheck="false" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-mono text-mono-md p-gutter-md focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">package vault
+
+import (
+    &#34;std&#34;
+    &#34;gno.land/p/demo/grc/grc20&#34;
+)
+
+func Withdraw(amount uint64) {
+    caller := std.PrevRealm().Addr()
+    if balances[caller] &lt; amount {
+        panic(&#34;insufficient balance&#34;)
+    }
+    // State update occurs after external call
+    token.Transfer(caller, amount)
+    balances[caller] -= amount
+}</textarea>
+              </div>
+
+              <!-- Panel 2: Upload .gno File -->
+              <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" hidden class="flex flex-col gap-gutter-sm">
+                <label for="gno-file-input" class="rounded border border-dashed border-outline bg-surface-container-lowest p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm cursor-pointer hover:border-primary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-primary text-headline-lg" aria-hidden="true">upload_file</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Drop a .gno file here or browse</span>
+                  <span id="uploaded-file-name" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Supports single .gno source files up to 2 MB</span>
+                  <input id="gno-file-input" type="file" accept=".gno" class="sr-only" onchange="handleFileSelect(this)">
+                </label>
+              </div>
+
+              <!-- Realm Path Input -->
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Realm path (where supported)</span>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined text-outline text-title-md absolute left-3 pointer-events-none">link</span>
+                  <input id="realm-path-input" type="text" value="gno.land/r/gnoswap/vault" placeholder="gno.land/r/demo/boards" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-outline font-mono text-mono-md pl-10 pr-gutter-md py-gutter-sm focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Fetches deployed realm source directly from Gno.land RPC when available.</span>
+              </label>
+
+              <!-- Workspace Action Footer -->
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+                <span id="analysis-status" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                  Ready to scan for reentrancy, overflow, and realm permission flaws.
+                </span>
+                <!-- COMPONENT: button-with-icon -->
+                <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="runMockAnalysis()" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-primary-container text-on-primary-container px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-inverse-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shield</span>
+                  <span data-design-text-token="label-lg">Start Analysis</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Recent Analyses Table -->
+            <section aria-labelledby="recent-analyses-heading" class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <h2 id="recent-analyses-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Recent Analyses</h2>
+                <a href="#analysis-history" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">View all history</a>
+              </div>
+
+              <!-- COMPONENT: table-standard -->
+              <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full rounded-lg bg-surface-container-low border border-outline-variant overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-container border-b border-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Contract name</span>
+                      </th>
+                      <th scope="col" class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Analysis date</span>
+                      </th>
+                      <th scope="col" class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Risk level</span>
+                      </th>
+                      <th scope="col" class="px-gutter-lg py-gutter-md text-right">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Report</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="px-gutter-lg py-gutter-md">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">grc20_vault.gno</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">gno.land/r/gnoswap/vault</span>
+                        </div>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Dec 13, 2026</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-label text-label-sm">Critical</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-md text-primary hover:underline">
+                          <span data-design-text-token="label-md">View report</span>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="px-gutter-lg py-gutter-md">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">dao_treasury.gno</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">gno.land/r/gov/treasury</span>
+                        </div>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Dec 12, 2026</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-gutter-xs font-label text-label-sm">High</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-md text-primary hover:underline">
+                          <span data-design-text-token="label-md">View report</span>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="px-gutter-lg py-gutter-md">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">nft_marketplace.gno</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">gno.land/r/market/core</span>
+                        </div>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Dec 10, 2026</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-tertiary-container text-on-tertiary-container px-gutter-sm py-gutter-xs font-label text-label-sm">Medium</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-md text-primary hover:underline">
+                          <span data-design-text-token="label-md">View report</span>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="px-gutter-lg py-gutter-md">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">boards_auth.gno</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">gno.land/r/demo/boards</span>
+                        </div>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Dec 08, 2026</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md">
+                        <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Low</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-md text-primary hover:underline">
+                          <span data-design-text-token="label-md">View report</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right 4 Columns: Trust and Verification -->
+          <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+            <section aria-labelledby="trust-heading" class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h2 id="trust-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Trust &amp; Verification</h2>
+                <span class="material-symbols-outlined text-primary text-title-lg" aria-hidden="true">verified</span>
+              </header>
+
+              <!-- Gno.land Network Status -->
+              <div class="rounded bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Gno.land network status</span>
+                  <span data-design-text-token="label-sm" class="inline-flex items-center gap-gutter-xs rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-on-success-container" aria-hidden="true"></span>
+                    Synced
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-outline">Block height</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">#4,812,904</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-outline">RPC latency</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">42 ms</span>
+                </div>
+              </div>
+
+              <!-- On-chain Report Verification -->
+              <div class="rounded bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">On-chain verification</span>
+                  <span data-design-text-token="label-sm" class="inline-flex items-center rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm">Attested</span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                  Latest audit proof anchored to <span class="font-mono text-mono-sm text-on-surface break-all">gno.land/r/realmguard/registry</span>.
+                </p>
+                <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-outline">Tx hash</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">0x8f3a...c91e</span>
+                </div>
+              </div>
+
+              <!-- Report Fingerprint -->
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Report fingerprint (SHA-256)</span>
+                <div class="flex items-center justify-between gap-gutter-sm rounded bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm">
+                  <code id="fingerprint-value" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface truncate">9f84c2e1b80d44a7...7b03a41d</code>
+                  <!-- COMPONENT: button-icon -->
+                  <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Copy report fingerprint" onclick="copyFingerprint()" class="inline-flex items-center justify-center rounded bg-surface-container-high border border-outline-variant text-on-surface-variant p-gutter-xs transition-colors duration-state-change ease-state-change hover:bg-surface-bright hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+                    <span id="copy-icon" class="material-symbols-outlined text-title-md">content_copy</span>
+                  </button>
+                </div>
+                <span id="copy-feedback" data-design-text-token="body-sm" class="font-body text-body-sm text-outline">Deterministic hash of AST + findings payload.</span>
+              </div>
+            </section>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function switchInputTab(mode) {
+      const tabPaste = document.getElementById('tab-paste');
+      const tabUpload = document.getElementById('tab-upload');
+      const panelPaste = document.getElementById('panel-paste');
+      const panelUpload = document.getElementById('panel-upload');
+
+      if (mode === 'paste') {
+        tabPaste.setAttribute('aria-selected', 'true');
+        tabPaste.classList.add('bg-primary-container', 'text-on-primary-container');
+        tabPaste.classList.remove('text-on-surface-variant');
+        tabUpload.setAttribute('aria-selected', 'false');
+        tabUpload.classList.remove('bg-primary-container', 'text-on-primary-container');
+        tabUpload.classList.add('text-on-surface-variant');
+        panelPaste.hidden = false;
+        panelUpload.hidden = true;
+      } else {
+        tabUpload.setAttribute('aria-selected', 'true');
+        tabUpload.classList.add('bg-primary-container', 'text-on-primary-container');
+        tabUpload.classList.remove('text-on-surface-variant');
+        tabPaste.setAttribute('aria-selected', 'false');
+        tabPaste.classList.remove('bg-primary-container', 'text-on-primary-container');
+        tabPaste.classList.add('text-on-surface-variant');
+        panelUpload.hidden = false;
+        panelPaste.hidden = true;
+      }
+    }
+
+    function handleFileSelect(input) {
+      const label = document.getElementById('uploaded-file-name');
+      if (input.files && input.files.length > 0) {
+        label.textContent = 'Selected: ' + input.files[0].name;
+      }
+    }
+
+    function runMockAnalysis() {
+      const status = document.getElementById('analysis-status');
+      status.textContent = 'Analyzing AST and Gno.land state transitions...';
+      setTimeout(function () {
+        status.textContent = 'Analysis complete: 1 critical reentrancy pattern detected in Withdraw().';
+      }, 600);
+    }
+
+    function copyFingerprint() {
+      const feedback = document.getElementById('copy-feedback');
+      const icon = document.getElementById('copy-icon');
+      const value = '9f84c2e1b80d44a7e12c09d211fa08c37b03a41d';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).catch(function () {});
+      }
+      icon.textContent = 'check';
+      feedback.textContent = 'Fingerprint copied to clipboard.';
+      setTimeout(function () {
+        icon.textContent = 'content_copy';
+        feedback.textContent = 'Deterministic hash of AST + findings payload.';
+      }, 2000);
+    }
+  </script>
+
+
+</body></html>
