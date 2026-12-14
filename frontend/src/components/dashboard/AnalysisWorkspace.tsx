@@ -27,7 +27,7 @@ interface AnalysisWorkspaceProps {
 
 export function AnalysisWorkspace({
   title = 'Main Analysis Workspace',
-  description = 'Paste contract code, upload a .gno file, or enter a supported Gno.land realm path.',
+  description = 'Paste contract code or upload a .gno file (100 KB / 5,000 lines max, backend defaults).',
   initialSource,
   initialFilename,
   initialRealmPath,

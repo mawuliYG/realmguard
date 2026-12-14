@@ -1,17 +1,20 @@
 import {
-  ANALYZER_VERSION,
   DEMO_ANALYSIS_DELAY_MS,
+  DEMO_ANALYZER_VERSION,
   DISCLAIMER_TEXT,
   MAX_SOURCE_BYTES,
+  MAX_SOURCE_BYTES_LABEL,
+  MAX_SOURCE_LIMIT_SUMMARY,
+  MAX_SOURCE_LINES,
 } from '@/constants/analysis';
 import { analyzeSource, ApiError } from '@/lib/api-client';
 import { reportFingerprint } from '@/lib/fingerprint';
-import { pluralize, severityToRisk } from '@/lib/format';
+import { countSourceLines, pluralize, severityToRisk } from '@/lib/format';
 import type {
   AnalysisOutcome,
   AnalysisRecord,
   AnalyzeInput,
-  AnalyzeResponse,
+  ApiAnalyzeResponse,
   AppSettings,
   Finding,
   FunctionInfo,
@@ -19,10 +22,52 @@ import type {
 } from '@/types';
 
 export class AnalysisInputError extends Error {
-  constructor(message: string) {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
     super(message);
     this.name = 'AnalysisInputError';
+    this.status = status;
   }
+}
+
+export function validateSourceInput(source: string): void {
+  if (!source.trim()) {
+    throw new AnalysisInputError(
+      'Paste contract source or upload a .gno file to start an analysis.',
+    );
+  }
+
+  // Use UTF-8 byte length (not JS string length/code units) to match backend MAX_SOURCE_BYTES.
+  const bytes = new TextEncoder().encode(source).byteLength;
+  if (bytes > MAX_SOURCE_BYTES) {
+    throw new AnalysisInputError(
+      `The selected source is ${bytes.toLocaleString('en-US')} bytes. The backend limit is ${MAX_SOURCE_BYTES_LABEL} (${MAX_SOURCE_BYTES.toLocaleString('en-US')} bytes).`,
+      413,
+    );
+  }
+
+  const lines = countSourceLines(source);
+  if (lines > MAX_SOURCE_LINES) {
+    throw new AnalysisInputError(
+      `The selected source has ${lines.toLocaleString('en-US')} lines. The backend limit is ${MAX_SOURCE_LINES.toLocaleString('en-US')} lines.`,
+      413,
+    );
+  }
+}
+
+function toUserFacingApiError(error: unknown): Error {
+  if (error instanceof ApiError) {
+    if (error.status === 413) {
+      return new AnalysisInputError(
+        `${error.message} Backend limit: ${MAX_SOURCE_LIMIT_SUMMARY} (default).`,
+        413,
+      );
+    }
+    return error;
+  }
+  if (error instanceof Error) return error;
+  return new Error('The analysis could not be completed. Try again.');
 }
 
 const severityRank: Record<Severity, number> = {
@@ -257,7 +302,7 @@ export async function createDemoAnalysis(
     findings,
     functions,
     metadata: {
-      analyzerVersion: '2.4.1-demo',
+      analyzerVersion: DEMO_ANALYZER_VERSION,
       parserErrors: [],
       aiUsed: false,
       timestamp: createdAt,
@@ -268,36 +313,42 @@ export async function createDemoAnalysis(
   };
 }
 
-async function toRecord(
-  response: AnalyzeResponse,
+export async function toAnalysisRecord(
+  response: ApiAnalyzeResponse,
   input: AnalyzeInput,
 ): Promise<AnalysisRecord> {
-  const findings = response.findings ?? [];
-  const functions = response.functions ?? [];
   const fingerprint = await reportFingerprint({
-    id: response.id,
+    analysisId: response.analysisId,
+    filename: response.filename,
+    analyzerVersion: response.analyzerVersion,
+    riskClassification: response.riskClassification,
     summary: response.summary,
-    riskLevel: response.riskLevel,
-    findings,
-    functions,
+    functions: response.functions,
+    findings: response.findings,
+    metadata: response.metadata,
+    disclaimer: response.disclaimer,
   });
 
   return {
-    id: response.id,
-    filename: input.filename,
+    id: response.analysisId,
+    filename: response.filename || input.filename,
     realmPath: input.realmPath?.trim() || 'Pasted source',
-    createdAt: response.metadata?.timestamp || new Date().toISOString(),
-    riskLevel: response.riskLevel,
+    createdAt: response.metadata.analyzedAt,
+    riskLevel: response.riskClassification,
     summary: response.summary,
-    findings,
-    functions,
+    findings: response.findings,
+    functions: response.functions,
     metadata: {
-      analyzerVersion: response.metadata?.analyzerVersion ?? ANALYZER_VERSION,
-      parserErrors: response.metadata?.parserErrors ?? [],
-      aiUsed: Boolean(response.metadata?.aiUsed),
-      timestamp: response.metadata?.timestamp || new Date().toISOString(),
+      analyzerVersion: response.analyzerVersion,
+      parserErrors: response.metadata.parserErrors,
+      aiUsed: response.metadata.aiUsed,
+      timestamp: response.metadata.analyzedAt,
+      analyzedAt: response.metadata.analyzedAt,
+      staticRuleCount: response.metadata.staticRuleCount,
+      staticFindings: response.metadata.staticFindings,
+      aiFindings: response.metadata.aiFindings,
     },
-    disclaimer: response.disclaimer || DISCLAIMER_TEXT,
+    disclaimer: response.disclaimer,
     fingerprint,
     mode: 'api',
   };
@@ -317,41 +368,27 @@ export async function runAnalysis(
   input: AnalyzeInput,
   settings: AppSettings,
 ): Promise<AnalysisOutcome> {
-  if (!input.sourceCode.trim()) {
-    throw new AnalysisInputError(
-      'Paste contract source or upload a .gno file to start an analysis.',
-    );
-  }
-
-  if (new TextEncoder().encode(input.sourceCode).byteLength > MAX_SOURCE_BYTES) {
-    throw new AnalysisInputError(
-      'The selected source is larger than the 2 MB analysis limit.',
-    );
-  }
+  validateSourceInput(input.sourceCode);
 
   if (settings.apiBaseUrl.trim()) {
     try {
       const response = await analyzeSource(settings.apiBaseUrl, input);
       return {
-        analysis: await toRecord(response, input),
+        analysis: await toAnalysisRecord(response, input),
         source: 'api',
       };
     } catch (error) {
+      const userError = toUserFacingApiError(error);
       if (!settings.fallbackToDemo) {
-        throw error;
+        throw userError;
       }
-
-      const reason =
-        error instanceof ApiError || error instanceof Error
-          ? error.message
-          : 'The live API is unavailable.';
 
       await delay(DEMO_ANALYSIS_DELAY_MS);
 
       return {
         analysis: await createDemoAnalysis(input),
         source: 'demo',
-        notice: `${reason} Showing a local demo analysis instead.`,
+        notice: `${userError.message} Showing a local demo analysis instead (not a live backend result).`,
       };
     }
   }

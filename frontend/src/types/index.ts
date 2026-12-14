@@ -35,19 +35,40 @@ export interface AnalysisMetadata {
   analyzerVersion: string;
   parserErrors: string[];
   aiUsed: boolean;
+  /** ISO timestamp used by the UI (mapped from backend metadata.analyzedAt for live responses). */
   timestamp: string;
+  /** Backend metadata fields preserved for live API responses. */
+  staticRuleCount?: number;
+  staticFindings?: number;
+  aiFindings?: number;
+  analyzedAt?: string;
+}
+
+/** Raw response metadata from `POST /api/analyze` (backend source of truth). */
+export interface ApiAnalyzeMetadata {
+  analyzedAt: string;
+  staticRuleCount: number;
+  staticFindings: number;
+  aiFindings: number;
+  aiUsed: boolean;
+  parserErrors: string[];
 }
 
 /** Raw response from `POST /api/analyze`. Mirrors backend/internal/models/models.go. */
-export interface AnalyzeResponse {
-  id: string;
+export interface ApiAnalyzeResponse {
+  analysisId: string;
+  filename: string;
+  analyzerVersion: string;
+  riskClassification: RiskLevel;
   summary: string;
-  riskLevel: RiskLevel;
   functions: FunctionInfo[];
   findings: Finding[];
-  metadata: AnalysisMetadata;
+  metadata: ApiAnalyzeMetadata;
   disclaimer: string;
 }
+
+/** Backward-compatible alias for the raw backend analyze response. */
+export type AnalyzeResponse = ApiAnalyzeResponse;
 
 /** Normalized report used by the UI. */
 export interface AnalysisRecord {

@@ -3,8 +3,14 @@
 ## Overview
 
 - **Product:** RealmGuard — AI-Powered Gno Smart Contract Explainer and Security Analysis Tool.
-- **Scope in this repository:** Backend HTTP API (`backend/`) and project tracking docs (`docs/`). Frontend (React + TypeScript) is developed separately and consumes this exact JSON API contract.
+- **Scope in this repository:** Backend HTTP API (`backend/`), merged frontend app (`frontend/`, React + TypeScript), and project tracking docs (`docs/`).
 - **Module Path:** `github.com/yourorg/realmguard/backend` (avoids any `"Gno"` prefix per hackathon constraints).
+
+## Current Frontend/Backend Contract Notes (P0)
+
+- Backend `POST /api/analyze` response is the source of truth: `analysisId`, `filename`, `analyzerVersion`, `riskClassification`, `summary`, `functions`, `findings`, `metadata.{analyzedAt,staticRuleCount,staticFindings,aiFindings,aiUsed,parserErrors}`, `disclaimer`.
+- Frontend uses a strict adapter/validation layer to map backend fields into UI records (`analysisId -> id`, `riskClassification -> riskLevel`, `metadata.analyzedAt -> createdAt/metadata.timestamp`) while preserving backend metadata/analyzer version.
+- Frontend source validation is aligned to backend defaults: 100 KB (`MAX_SOURCE_BYTES=102400`) and 5000 lines (`MAX_SOURCE_LINES=5000`), with UTF-8 byte counting and clear 413 handling. Backend-configured limits remain authoritative.
 
 ## Objectives
 

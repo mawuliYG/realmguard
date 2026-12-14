@@ -36,8 +36,8 @@ const STEPS: Array<{ icon: IconName; title: string; body: string }> = [
 
 const SUPPORTED_INPUTS = [
   { icon: 'description' as const, label: 'Paste .gno source' },
-  { icon: 'upload_file' as const, label: 'Upload a .gno file up to 2 MB' },
-  { icon: 'link' as const, label: 'Realm path, when backend fetch is enabled' },
+  { icon: 'upload_file' as const, label: 'Upload a .gno file up to 100 KB / 5,000 lines (backend defaults)' },
+  { icon: 'link' as const, label: 'Realm path metadata (UI only; current backend analyze API accepts source/filename)' },
 ];
 
 export function DocumentationView() {

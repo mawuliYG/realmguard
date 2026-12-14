@@ -2,12 +2,22 @@
 
 ## Immediate Next Task
 
-Verify the Docker container build and deploy the backend publicly to Fly.io with `ENABLE_REGISTRY=false` and `GEMINI_MODEL=gemini-3.5-flash-lite` (Spec Build Order Step 7). The local Gno registry analyze -> publish -> verify roundtrip is complete.
+1. **Local live frontend/backend integration and CORS verification** (highest priority): run backend + frontend together, confirm browser analyze flow works against real `/api/analyze` (contract/metadata mapping, 413 errors, demo-vs-live labeling), and verify CORS/preflight with configured origins.
+2. **Frontend registry publish/verify integration**: add publish call/UI flow and real verify wiring using backend report hashes; replace hardcoded TrustPanel/mock attestation data with real registry/health state.
+3. Continue backend deployment priority after integration confidence: verify Docker build and deploy backend to Fly.io with `ENABLE_REGISTRY=false` and `GEMINI_MODEL=gemini-3.5-flash-lite` (Spec Build Order Step 7).
 
 ## Outstanding Tasks (Prioritized)
 
-1. **P1 — Review & commit pending work (with user permission)**
-   - Includes the Gno v1.8.1 registry migration, local contract tests, the local `gnodev` integration documentation, and the publisher key-handling review.
+1. **P1 — Local live frontend/backend integration and CORS verification**
+   - Validate real browser flow end-to-end (analyze success/error/413), CORS for local/dev origins, and that demo fallback does not mask live integration failures unintentionally.
+2. **P1 — Registry publish/verify frontend integration**
+   - Implement publish action + verify wiring against backend registry endpoints; use backend canonical `reportHash`/`sourceHash`/tx/network fields (not local demo fingerprint semantics).
+3. **P1 — Replace mock TrustPanel/metrics with real data or explicit sample labeling**
+   - Remove hardcoded trust attestation values; connect to real health/verify/analysis state as appropriate.
+4. **P1 — Connect frontend network selection to backend/registry reality**
+   - Current network selector is UI-only/local state; make it reflect server-configured network or pass/align it explicitly (design decision required).
+5. **P1 — Review & commit pending work (with user permission)**
+   - Includes frontend P0 integration fixes + tests, Gno v1.8.1 registry migration/tests/docs, and local `gnodev` integration/key-handling review docs.
 2. **P1 — Verify Docker build & deploy to Fly.io (`ENABLE_REGISTRY=false`)**
    - Fix Docker socket permissions or build via Fly remote builder (`fly deploy`).
    - Run `fly launch --no-deploy`, `fly secrets set GEMINI_API_KEY=...`, `fly deploy`, and verify `GET https://<app>.fly.dev/api/health` and `POST /api/analyze`.

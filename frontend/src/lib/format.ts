@@ -128,6 +128,10 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+export function sourceByteLength(source: string): number {
+  return new TextEncoder().encode(source).byteLength;
+}
+
 export function countSourceLines(source: string): number {
   if (!source) {
     return 0;

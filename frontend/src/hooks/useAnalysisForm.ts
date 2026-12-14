@@ -2,14 +2,17 @@ import { useCallback, useState } from 'react';
 import {
   ANALYZING_STATUS,
   MAX_SOURCE_BYTES,
+  MAX_SOURCE_LIMIT_SUMMARY,
+  MAX_SOURCE_LINES,
   READY_STATUS,
 } from '@/constants/analysis';
 import {
   AnalysisInputError,
   completionMessage,
   runAnalysis,
+  validateSourceInput,
 } from '@/lib/analysis-engine';
-import { countSourceLines, formatBytes } from '@/lib/format';
+import { countSourceLines, sourceByteLength } from '@/lib/format';
 import type { AnalysisOutcome, AppSettings, InputMode } from '@/types';
 
 type AnalysisStatus = 'idle' | 'running' | 'success' | 'error';
@@ -99,24 +102,23 @@ export function useAnalysisForm({
         return;
       }
 
-      if (file.size > MAX_SOURCE_BYTES) {
-        setUploadedFile(null);
-        setInputError(
-          `That file is ${formatBytes(file.size)}. The analysis limit is 2 MB.`,
-        );
-        setStatus('error');
-        setStatusMessage('File rejected: exceeds the 2 MB limit.');
-        return;
-      }
-
       try {
         const content = await file.text();
-
-        if (!content.trim()) {
+        try {
+          validateSourceInput(content);
+        } catch (error) {
+          const message =
+            error instanceof AnalysisInputError
+              ? error.message
+              : 'The selected source exceeds backend limits.';
           setUploadedFile(null);
-          setInputError('The selected .gno file is empty.');
+          setInputError(message);
           setStatus('error');
-          setStatusMessage('File rejected: empty source.');
+          setStatusMessage(
+            sourceByteLength(content) > MAX_SOURCE_BYTES || countSourceLines(content) > MAX_SOURCE_LINES
+              ? `File rejected: exceeds backend limit (${MAX_SOURCE_LIMIT_SUMMARY}).`
+              : 'File rejected: invalid source.',
+          );
           return;
         }
 
@@ -124,7 +126,7 @@ export function useAnalysisForm({
         setFilename(file.name);
         setUploadedFile({
           name: file.name,
-          size: file.size,
+          size: sourceByteLength(content),
           lines: countSourceLines(content),
         });
         setStatus('idle');
@@ -158,12 +160,16 @@ export function useAnalysisForm({
       return;
     }
 
-    if (!source.trim()) {
-      setInputError(
-        'Paste contract source or upload a .gno file to start an analysis.',
-      );
+    try {
+      validateSourceInput(source);
+    } catch (error) {
+      const message =
+        error instanceof AnalysisInputError
+          ? error.message
+          : 'Source validation failed.';
+      setInputError(message);
       setStatus('error');
-      setStatusMessage('No contract source provided.');
+      setStatusMessage(message);
       return;
     }
 

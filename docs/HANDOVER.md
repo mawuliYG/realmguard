@@ -2,17 +2,18 @@
 
 ## 1. Project Overview
 
-**RealmGuard** is an AI-powered Gno smart contract explainer and static security analysis service for the Gnome Tavern Hackathon (Gno.land). The backend (`realmguard/backend/`) is a Go HTTP API built with Gin, `gnolang/gno` AST tooling, Google Gemini API, an expirable in-memory LRU cache, and an optional Gno.land on-chain report registry (`report_registry.gno`).
+**RealmGuard** is an AI-powered Gno smart contract explainer and static security analysis service for the Gnome Tavern Hackathon (Gno.land). The backend (`realmguard/backend/`) is a Go HTTP API built with Gin, `gnolang/gno` AST tooling, Google Gemini API, an expirable in-memory LRU cache, and an optional Gno.land on-chain report registry (`report_registry.gno`). The merged frontend (`frontend/`) is a React/Vite/TS app.
 
 - **Workspace root:** `/home/ygmawuli/Work/realmguard`
 - **Backend root:** `/home/ygmawuli/Work/realmguard/backend`
+- **Frontend root:** `/home/ygmawuli/Work/realmguard/frontend`
 - **Docs root:** `/home/ygmawuli/Work/realmguard/docs`
-- **Git status:** `main` at commit `72ccab4` (`Add AGENTS.md, update default Gemini model...`):
-  - **Committed (`72ccab4`):** `AGENTS.md` plus the `gemini-3.5-flash-lite` / finding-deduplication updates from the prior session.
-  - **Modified tracked (uncommitted):** `backend/README.md`, `backend/gno/report_registry/report_registry.gno` (v1.8.1 migration), and `docs/{CHANGELOG,CURRENT_STATE,DECISIONS,HANDOVER,NEXT_STEPS,PROJECT_CONTEXT}.md` (v1.8.1 migration plus the local `gnodev` integration and publisher key review).
-  - **Untracked (`git ls-files --others --exclude-standard`):** `backend/gno/report_registry/gnomod.toml` and `backend/gno/report_registry/report_registry_test.gno`.
-  - **Ignored:** `backend/.env` locally.
-  - **Untested against live infra:** Docker image build, Fly.io deploy, and public Gno Testnet/Mainnet realm calls. The local `gnodev` publish/verify roundtrip is verified.
+- **Git status:** `main` at `ff2743e` (`Merge origin/main frontend build into local backend docs/registry work`), `main...origin/main [ahead 3]`.
+  - **Committed (already in HEAD):** `ff2743e` merge commit; `1410f2d` docs; `ce96ee3` registry migration/tests (and earlier history as shown by `git log`).
+  - **Modified tracked (uncommitted, current working tree):** frontend P0 integration/validation fixes (`frontend/src/types/index.ts`, `frontend/src/lib/api-client.ts`, `frontend/src/lib/analysis-engine.ts`, `frontend/src/lib/format.ts`, `frontend/src/constants/analysis.ts`, `frontend/src/hooks/useAnalysisForm.ts`, `frontend/src/components/ui/UploadDropzone.tsx`, `frontend/src/components/dashboard/AnalysisWorkspace.tsx`, `frontend/src/components/views/DocumentationView.tsx`, `frontend/src/data/mock-data.ts`), Vitest setup workaround (`frontend/src/test/setup.ts`), and docs (`docs/CHANGELOG.md`, `docs/CURRENT_STATE.md`, `docs/NEXT_STEPS.md`, `docs/PROJECT_CONTEXT.md`, `docs/HANDOVER.md`).
+  - **Untracked (`git ls-files --others --exclude-standard`):** `frontend/src/lib/__tests__/analysis-contract.test.ts`.
+  - **Ignored (expected):** `backend/.env`, `frontend/node_modules/`, `frontend/dist/`.
+  - **Untested against live infra:** live frontend<->backend browser/CORS integration, Docker/Fly deploy, public Gno Testnet/Mainnet publish/verify. Local `gnodev` publish/verify roundtrip remains verified (local chain only, documented earlier).
 
 ## 2. Current Development Status
 

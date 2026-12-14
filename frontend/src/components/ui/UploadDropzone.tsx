@@ -5,6 +5,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from 'react';
+import { MAX_SOURCE_LIMIT_SUMMARY } from '@/constants/analysis';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 
@@ -15,7 +16,7 @@ interface UploadDropzoneProps {
   disabled?: boolean;
 }
 
-const DEFAULT_HELPER = 'Supports single .gno source files up to 2 MB';
+const DEFAULT_HELPER = `Supports single .gno source files up to ${MAX_SOURCE_LIMIT_SUMMARY}`;
 
 export function UploadDropzone({
   onFile,

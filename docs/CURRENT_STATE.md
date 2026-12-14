@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: `2026-12-13`
+Last verified: `2026-12-14`
 
 ## Working & Verified
 
@@ -48,12 +48,16 @@ Last verified: `2026-12-13`
 
 ## Implemented but Untested Against Live External Systems
 
+- **Frontend (merged, P0 integration fixes in working tree; automated checks passing, live integration not verified):** Ernest's frontend (`frontend/`, commit `05a6578`) is merged into local `main` (`ff2743e`). Uncommitted P0 fixes align the frontend analyze adapter to the actual backend contract (`analysisId`/`riskClassification`/`metadata.analyzedAt` + preserved metadata/analyzer version) and align frontend source validation/UI copy to backend defaults (100 KB / 5000 lines, UTF-8 byte counting, clear 413 handling). Demo mode remains distinct from live API results.
+  - Verified on 2026-12-14 (pinned `pnpm@10.34.10` via `npx`, `pnpm install --frozen-lockfile`, no `package.json`/lockfile changes): `pnpm run lint` PASS, `pnpm run typecheck` PASS, `pnpm run test:run` PASS (**1 file, 10 tests passed**), `pnpm run build` PASS, `git diff --check` PASS.
+  - Test-environment note: on Node 26, global `localStorage` can be a broken accessor without `--localstorage-file`; `frontend/src/test/setup.ts` installs a scoped in-memory Storage fallback for tests (jsdom remains configured). App behavior unchanged.
+  - **Not yet verified:** live frontend<->backend integration against a running backend, browser CORS/preflight behavior, real analyze/explain flows in UI, registry publish/verify UI flows (not implemented), Docker/Fly/public Testnet.
 - **Public Gno RPC & On-Chain Realm (`ENABLE_REGISTRY=true`)**:
   - `backend/gno/report_registry/report_registry.gno` passes local `gno lint .` / `gno test . -v` and has completed a local `gnodev` publish/verify roundtrip, but has NOT been deployed to public Testnet or Mainnet.
   - `Client.Publish` and `Client.Verify` against public Gno Testnet/Mainnet RPC nodes are NOT yet tested end-to-end.
 - **Handlers for Health & Registry HTTP Routes**: `handlers/health.go` and `handlers/registry.go` compile cleanly, but do not yet have dedicated `httptest` unit tests (`health_test.go` / `registry_test.go` were not in the required test list).
 - **Docker & Fly.io Deployment**: `Dockerfile` and `fly.toml` have NOT been built/run locally (`docker` CLI returned permission denied on `/var/run/docker.sock`) or deployed to Fly.io (`flyctl` not installed).
-- **Git Repository**: `main` at commit `72ccab4`; working tree has the migrated `report_registry.gno`, the local-integration/key-review documentation edits, untracked `gnomod.toml` and `report_registry_test.gno`, and git-ignored `backend/.env`. Nothing was committed, staged, or pushed during the registry migration or this review.
+- **Git Repository:** `main` is at `ff2743e` (`ahead 3` of `origin/main`), clean before this session's uncommitted P0 frontend/docs/test changes. Current working tree contains uncommitted P0 frontend integration fixes, Vitest setup workaround, docs updates, and an untracked frontend test file; nothing staged/committed/pushed.
 
 ## Known Limitations
 
