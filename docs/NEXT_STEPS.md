@@ -2,7 +2,7 @@
 
 ## Immediate Next Task
 
-1. Obtain explicit authorization for remote synchronization. Evaluate divergence against GitHub before publishing the verified frontend commit `38b7a64a9421e971fde85c2aa0665f68895ba341` and its documentation follow-up. The local `origin/main` reference is the baseline for the recorded ahead count.
+1. Request joint developer review of the integration branch before merging. The reviewed frontend commit `38b7a64a9421e971fde85c2aa0665f68895ba341` and its documentation follow-up are included in the branch. Check GitHub divergence again before integration.
 2. Agree with both developers on the shared product specification, ownership, and API contract for analyze, explain, health, and registry. Coordinate changes around response examples, error behavior, demo/live provenance, and the canonical registry report hash.
 3. Record browser verification for the final revision when authorized. A previous live analyze success was reported. Confirm success, CORS/preflight, 413 and 422 handling, and demo fallback eligibility with the configured origins.
 
@@ -22,4 +22,4 @@
 - `flyctl` is not installed locally (`which flyctl` not found).
 - Current user lacks permission on `/var/run/docker.sock` (`permission denied`).
 - A local `realmguard-local` signing key/mnemonic is configured for local `gnodev` publishing; public Testnet faucet funding and a public realm deployment are still pending.
-- Security note: During a `source backend/.env` attempt on `2026-12-13`, bash printed the prior local `GEMINI_API_KEY` in a shell error message. Tracked/untracked Git files and diffs were audited clean (`backend/.env` remains git-ignored); the key is being rotated and the rotated key should be used for Fly.io secrets. Never `source` `backend/.env` directly; let `godotenv` load it.
+- Security note: During a `source backend/.env` attempt on `2026-12-13`, bash printed the prior local `GEMINI_API_KEY` in a shell error message. Tracked/untracked Git files and diffs were audited clean (`backend/.env` remains git-ignored); the project owner has since confirmed revocation of the exposed key. See the handover for the confirmation and scan scope. Never `source` `backend/.env` directly; let `godotenv` load it.

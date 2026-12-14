@@ -71,7 +71,7 @@ The Gno report registry is migrated to the installed **v1.8.1** toolchain, passe
 ## 6. Outstanding Bugs & Errors Encountered
 
 - Frontend explain and registry UI wiring, sample trust/metrics, and UI network alignment remain open. See `docs/NEXT_STEPS.md`.
-- Security note (`2026-12-13`): An earlier `source backend/.env` shell error exposed the previous local `GEMINI_API_KEY` in terminal output. Git tracking/diffs were audited clean (`backend/.env` remains ignored and untracked), and the key is being rotated.
+- Security note (`2026-12-13`): An earlier `source backend/.env` shell error exposed the previous local `GEMINI_API_KEY` in terminal output. Git tracking/diffs were audited clean (`backend/.env` remains ignored and untracked), and rotation was pending at that time. The project owner subsequently confirmed that the exposed key was revoked. This confirmation came from the owner and was not independently verified through Google AI Studio. A heuristic scan of the outgoing changes found no credential-pattern matches. Credential values must never be included in repository documentation or logs.
 - Previously resolved issues:
   - `abci.ResponseQuery` in `gnolang/gno v1.1.0` embeds `ResponseBase`; struct literals must nest `Data` inside `ResponseBase`.
   - Earlier `go mod tidy` resolved `google.golang.org/api v0.247.0` instead of `v0.318.0` (which requires Go `>=1.26.0`) and keeps `go 1.24.0` working cleanly.

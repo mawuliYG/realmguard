@@ -99,3 +99,7 @@ Frontend implementation and tests committed locally as `38b7a64a9421e971fde85c2a
 - Updated `frontend/src/lib/fingerprint.ts`, `frontend/src/types/index.ts`, and `frontend/src/components/analysis/ReportModal.tsx` to display browser fingerprints with their algorithm. Web Crypto produces SHA-256. Where it is unavailable, the browser uses an explicitly labeled non-cryptographic FNV-1a 32-bit checksum. Registry hashes come from the backend publication response.
 - Expanded `frontend/src/lib/__tests__/analysis-contract.test.ts` and added `frontend/src/lib/__tests__/fingerprint.test.tsx`. Synchronized current-state, handover, context, and next-step docs.
 - **Automated verification of the committed frontend diff (2026-12-14):** cached pnpm 10.34.10 ran `lint`, `typecheck`, `test:run` (28 passing tests, two files), and `build` successfully with installed dependencies. Offline Go tests, Gno lint, four Gno realm tests, and both Git whitespace checks passed. The earlier browser success was reported during handoff. This session did not exercise live browser/CORS behavior, public chain endpoints, or deployment.
+
+### Credential Incident Follow-up
+
+- The project owner confirmed revocation of the Gemini API key exposed in the 2026-12-13 terminal incident. This was owner confirmation without independent verification through Google AI Studio. The prior redacted heuristic scan found no credential-pattern matches in the outgoing changes. Credential values must never be included in repository documentation or logs.
