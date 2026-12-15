@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ReportActions } from '@/components/analysis/ReportActions';
 import { RegistryLookup } from '@/components/analysis/RegistryLookup';
 import { AnalysisTable } from '@/components/dashboard/AnalysisTable';
-import { MetricsGrid } from '@/components/dashboard/MetricsGrid';
 import { MOCK_ANALYSES } from '@/data/mock-data';
 import { fetchCapabilities, publishReport, verifyReport } from '@/lib/api-client';
 import type { AnalysisRecord, BackendCapabilities, Publication, VerifyResponse } from '@/types';
@@ -305,9 +304,8 @@ describe('read-only Verify and trust labels', () => {
     expect(screen.queryByText(/Registry record matches/)).not.toBeInTheDocument();
   });
 
-  it('labels dashboard metrics and seeded analysis history as samples', () => {
-    render(<><MetricsGrid /><AnalysisTable analyses={[MOCK_ANALYSES[0]]} onViewReport={() => {}} /></>);
-    expect(screen.getByText(/Sample metrics · illustrative data/)).toBeInTheDocument();
+  it('labels seeded analysis history as samples', () => {
+    render(<AnalysisTable analyses={[MOCK_ANALYSES[0]]} onViewReport={() => {}} />);
     expect(screen.getByText(`${MOCK_ANALYSES[0].filename} (sample)`)).toBeInTheDocument();
   });
 });

@@ -134,3 +134,8 @@ Frontend implementation and tests committed locally as `38b7a64a9421e971fde85c2a
 - Committed configurable API binding and the focused config tests as `2f203cda8360a2a1647d65da9cf0477ca8086c8e`.
 - Recorded one operator-reported browser Publish and Verify in Mock AI mode on `realmguard-funded-demo`. Read-only registry and transaction RPC independently confirmed the metadata and successful execution at block 3. See [the local receipt](CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip). Public Testnet and Mainnet deployment and verification remain open.
 - Final offline Go tests, vet and build passed, along with Git whitespace checks.
+
+### Reactive Security Overview Metrics
+
+- The four severity cards now count individual findings in the current browser session's completed Live API history. Demo and seeded sample records are excluded. Informational findings have a separate count.
+- Added frontend coverage for empty and populated sessions, report replacement, reset, navigation, and informational findings. Lint, typecheck, build, and all 68 frontend tests passed.

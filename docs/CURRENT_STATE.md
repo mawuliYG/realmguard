@@ -163,3 +163,9 @@ The operator reported one explicit browser Publish followed by a matching regist
 The transaction RPC independently returned the exact transaction hash at block `3` with successful execution. This establishes local confirmation separately from the presence of the registry record. The browser interaction remains operator-reported, and the independent check did not re-exercise the browser, send a Publish request, or sign anything. The chain is disposable and local. The result does not establish a formal audit, public deployment, or public-chain verification.
 
 The pre-commit offline Go suite, vet and build passed with Go 1.24.13 via mise and the offline environment recorded above. Git whitespace checks and a redacted credential-pattern scan passed.
+
+## Reactive Security Overview Metrics
+
+The Security Overview aggregates individual findings from completed Live API reports retained in the current browser session. Critical, High, Medium, and Low each have a card. Informational findings are counted separately. Demo and seeded sample records do not contribute. Adding or replacing a report, resetting history, or returning to the Overview reflects the current app state without a refresh. These are session-history counts, not global statistics. They follow the existing 20-record history cap and reset when the app reloads.
+
+Using the installed dependencies and pinned pnpm 10.34.10, `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run` (68 tests in four files), and `pnpm run build` all passed. No backend or chain tests were needed for this frontend-only change.
