@@ -2,13 +2,13 @@
 
 ## Immediate Next Task
 
-1. Continue from implementation commit `c5cbad514bc19572581a2fba78680a1d78246b14` after separate authorization. The local realm and read-only missing-record and error paths were checked in Sprint 4A. Confirm a funded local signer, securely provision operator credentials, and verify a loopback-restricted API listener before one explicit local Publish. Check transaction confirmation separately and compare both canonical hashes in Verify. The live Chromium Analyze and Explain walkthrough used mock AI with registry disabled. Keep public-chain deployment and verification separate.
+1. After separate authorization, prepare the final PR for the bind-host implementation `2f203cda8360a2a1647d65da9cf0477ca8086c8e` and its documentation. Include the operator-reported Mock AI browser roundtrip and the separately verified registry and transaction evidence from [the local receipt](CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip). Public Testnet and Mainnet deployment and verification remain open.
 2. Agree with both developers on the shared product specification, ownership, and API contract for analyze, explain, health, and registry. Coordinate changes around response examples, error behavior, demo/live provenance, and the canonical registry report hash.
 3. Complete deferred browser checks when authorized, including HTTP 413, enabled demo fallback, and the real Gemini mode. Mock Analyze/Explain, CORS, HTTP 422, and disabled Publish are recorded in `docs/CURRENT_STATE.md`.
 
 ## Outstanding Tasks (Prioritized)
 
-1. **P1 — Live Explain and registry acceptance.** Sprint 2 wired the UI with mocked verification. Exercise cache expiry and local operator authorization in the browser before the demo.
+1. **P1 — Remaining browser acceptance.** Analyze, Explain, and the operator-controlled local registry roundtrip have live evidence. Complete the deferred browser cases before making broader readiness claims.
 2. **P1 — Trust and network presentation.** Confirm the runtime labels during the walkthrough. The dashboard lookup uses live registry data, and sample metrics and seeded reports are labeled. The workspace network preference remains display-only.
 3. **P1 — Docker and Fly.io.** Verify the image build and deploy with `ENABLE_REGISTRY=false` when authorized.
 4. **P2 — Public Gno Testnet.** Confirm the active public RPC, obtain faucet funding, and deploy and verify the realm when authorized. The local `gnodev` roundtrip is already recorded.

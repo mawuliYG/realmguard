@@ -210,3 +210,17 @@ A fresh in-memory gnodev was left running at `http://127.0.0.1:26657` as PID `79
 The Go Verify handler and client were exercised in-process against the loopback node using a temporary test overlay with no signer or API listener. Both misses returned HTTP 200 with `found: false`, malformed hash returned 400, and missing realm or unreachable loopback RPC returned 502. The full offline Go suite, Gno lint, and four realm tests passed. No live found record or report/source hash match was available on this empty chain.
 
 Neither Publish credential variable was present in the inherited environment. No environment file was read, and no registry-enabled API or frontend was started. Before a separately authorized Publish, establish a funded local signer and operator token through approved secret injection, and verify the API's actual loopback restriction. The stock API binds by port on all interfaces. Use a verified isolation mechanism or an approved bind-address change instead of exposing an enabled signer. Point the API to this RPC and realm, declare `GNO_CHAIN_ENVIRONMENT=local`, and confirm capability flags and frontend connectivity before submitting once. Record the resulting transaction and verify the canonical report and source hashes against this same local realm.
+
+## Local API Bind Follow-up
+
+The bind follow-up added an opt-in numeric loopback bind and focused config tests before the local signing run. See `backend/README.md` for `API_BIND_HOST=127.0.0.1` and how to verify the actual socket. The older wildcard-only limitation above describes Sprint 4A.
+
+The original gnodev PID `790537` remained undisturbed. The historical publisher was unfunded on that original chain. The operator used a separate funded chain for the demo below.
+
+## Local MVP Evidence and Git Handover
+
+Local `main` includes bind-host implementation commit `2f203cda8360a2a1647d65da9cf0477ca8086c8e`. Its three files are `backend/cmd/api/main.go`, `backend/internal/config/config.go`, and `backend/internal/config/config_test.go`. The documentation follow-up contains the README and four tracking documents. This work remains local, based on the PR #3 merge `a696137279a1630201729793be9e425c2ea26c58`.
+
+The operator completed a browser Publish and Verify in Mock AI mode. The disposable chain at `127.0.0.1:26667` independently returned the matching report and source hashes, publisher, risk `HIGH`, analyzer `0.1.0`, and block height `3`. Separate transaction RPC confirmed successful execution at block 3. See [the local receipt](CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip) for all hashes and evidence boundaries. The original node at port 26657, disposable node, private API, and frontend were left undisturbed.
+
+Go tests, vet, build, and Git whitespace checks passed. The next repository action is a bind-host and evidence PR after separate authorization. Public Testnet and Mainnet deployment and verification remain open.

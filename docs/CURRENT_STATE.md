@@ -138,4 +138,28 @@ The walkthrough issued zero Publish requests. No gnodev listener was found. The 
 
 The completed application and test changes are committed locally as `c5cbad514bc19572581a2fba78680a1d78246b14`. The final pre-commit rerun passed frontend lint, typecheck, build, and 63 tests on pinned pnpm 10.34.10. The offline Go suite and the local Gno lint and four realm tests passed with the commands recorded above. Git whitespace checks and a redacted credential-pattern scan passed. Chromium Analyze/Explain evidence above is from the live mock-AI walkthrough with registry disabled.
 
-Sprint 4A verified the loaded local realm and read-only lookup against the real loopback RPC. In-process Verify returned `200` with `found: false` for fresh-state misses, `400` for a malformed hash, and `502` for an unavailable RPC or realm. The current implementation has no verified Publish/Verify transaction roundtrip. The local signer needs funding, operator credentials need safe provisioning, and the enabled API needs a verified loopback restriction. There is no public Testnet or Mainnet deployment evidence.
+Sprint 4A verified the loaded local realm and read-only lookup against the real loopback RPC. In-process Verify returned `200` with `found: false` for fresh-state misses, `400` for a malformed hash, and `502` for an unavailable RPC or realm. At that Sprint 4A checkpoint, the current implementation had no verified Publish/Verify transaction roundtrip. The local signer needs funding, operator credentials need safe provisioning, and the enabled API needs a verified loopback restriction. There is no public Testnet or Mainnet deployment evidence.
+
+## Local Publish Bind and Readiness
+
+Commit `2f203cda8360a2a1647d65da9cf0477ca8086c8e` adds `API_BIND_HOST` with a backward-compatible wildcard default. Local registry mode with both credentials configured requires a numeric loopback bind. Offline verification passed for `go test -count=1 ./...`, `go vet ./...`, and `go build -o <temporary-path> ./cmd/api` using Go 1.24.13 via mise with `GOPROXY=off GOSUMDB=off GOTELEMETRY=off GOTOOLCHAIN=local MOCK_AI=true`. No frontend files changed.
+
+The initial read-only check targeted `realmguard-local` at `127.0.0.1:26657`, where the registry was loaded and the historical public signer had no account and no funds. The inherited environment contained neither Publish credential variable at that checkpoint. The later browser run used the separate funded chain described below.
+
+## Verified Local Publish and Registry Roundtrip
+
+The operator reported one explicit browser Publish followed by a matching registry lookup in Mock AI mode. The independent check used read-only Gno RPC. It confirmed chain identity, realm availability, and the exact registry fields below. Inspection also showed the private API listening on `127.0.0.1:8080`.
+
+| Evidence | Value |
+|---|---|
+| Chain and RPC | `realmguard-funded-demo` at `http://127.0.0.1:26667` |
+| Realm | `gno.land/r/dev/report_registry` |
+| Transaction hash | `278a300d8481d5611da2370ffa9d8c1ca2ae56502c819f146019ef8628ebada5` |
+| Canonical report hash | `fc0f835734dea9e9fe95befbee74db2772d6f3a4e95c35a02cf197dd9654917f` |
+| Canonical source hash | `3be1b098043ffd3bfec929e0e2902bf610aa0b004c997525aae81ad24b9c6fcd` |
+| Publisher | `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh` |
+| Registry result | `found: true`, risk `HIGH`, analyzer `0.1.0`, published at block `3` |
+
+The transaction RPC independently returned the exact transaction hash at block `3` with successful execution. This establishes local confirmation separately from the presence of the registry record. The browser interaction remains operator-reported, and the independent check did not re-exercise the browser, send a Publish request, or sign anything. The chain is disposable and local. The result does not establish a formal audit, public deployment, or public-chain verification.
+
+The pre-commit offline Go suite, vet and build passed with Go 1.24.13 via mise and the offline environment recorded above. Git whitespace checks and a redacted credential-pattern scan passed.

@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -23,6 +25,7 @@ type Config struct {
 	EnableRegistry       bool
 	RegistryPublishToken string
 
+	APIBindHost    string
 	Port           string
 	AllowedOrigins []string
 
@@ -50,6 +53,7 @@ func Load() (*Config, error) {
 		GnoDeployerMnemonic:  strings.TrimSpace(os.Getenv("GNO_DEPLOYER_MNEMONIC")),
 		EnableRegistry:       getEnvBool("ENABLE_REGISTRY", false),
 		RegistryPublishToken: os.Getenv("REGISTRY_PUBLISH_TOKEN"),
+		APIBindHost:          os.Getenv("API_BIND_HOST"),
 		Port:                 getEnvOrDefault("PORT", "8080"),
 		AllowedOrigins:       splitCSV(getEnvOrDefault("ALLOWED_ORIGINS", "http://localhost:5173,https://realmguard.vercel.app")),
 		MaxSourceBytes:       getEnvInt("MAX_SOURCE_BYTES", 102400),
@@ -69,6 +73,14 @@ func Load() (*Config, error) {
 
 // Validate checks required environment variables and allowed values.
 func (c *Config) Validate() error {
+	bindIP, _ := netip.ParseAddr(c.APIBindHost)
+	if c.APIBindHost != "" && c.APIBindHost != "localhost" && (!bindIP.IsValid() || bindIP.Zone() != "") {
+		return fmt.Errorf("API_BIND_HOST must be empty, localhost, or an unbracketed IP address without a port or zone")
+	}
+	if c.GnoChainEnvironment == "local" && c.EnableRegistry &&
+		c.GnoDeployerMnemonic != "" && c.RegistryPublishToken != "" && !bindIP.IsLoopback() {
+		return fmt.Errorf("local registry signing requires API_BIND_HOST to be a loopback IP address")
+	}
 	if !c.MockAI && c.GeminiAPIKey == "" {
 		return fmt.Errorf("GEMINI_API_KEY is required when MOCK_AI is false")
 	}
@@ -82,6 +94,11 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("CACHE_SIZE and CACHE_TTL_MINUTES must be positive")
 	}
 	return nil
+}
+
+// ListenAddress joins the configured host and port for an HTTP listener.
+func (c *Config) ListenAddress() string {
+	return net.JoinHostPort(c.APIBindHost, c.Port)
 }
 
 // ActiveRPCURL returns the RPC URL matching the configured GNO_NETWORK.
