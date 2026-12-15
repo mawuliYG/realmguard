@@ -9,7 +9,7 @@
 ## Outstanding Tasks (Prioritized)
 
 1. **P1 — Remaining browser acceptance.** Analyze, Explain, and the operator-controlled local registry roundtrip have live evidence. Complete the deferred browser cases before making broader readiness claims.
-2. **P1 — Trust and network presentation.** Confirm the runtime labels during the walkthrough. The dashboard lookup uses live registry data, and sample metrics and seeded reports are labeled. The workspace network preference remains display-only.
+2. **P1 — Trust and network presentation.** Confirm the runtime labels during the walkthrough. The dashboard lookup uses live registry data. Metrics count Live API findings from session history, and seeded reports remain labeled. The workspace network preference remains display-only.
 3. **P1 — Docker and Fly.io.** Verify the image build and deploy with `ENABLE_REGISTRY=false` when authorized.
 4. **P2 — Public Gno Testnet.** Confirm the active public RPC, obtain faucet funding, and deploy and verify the realm when authorized. The local `gnodev` roundtrip is already recorded.
 5. **P2 — Mainnet.** Obtain approval for deployment and roundtrip verification after Testnet validation.

@@ -28,7 +28,7 @@ export function OverviewView() {
         description="Review Gno smart contracts, inspect findings, and look up canonical report hashes."
       />
 
-      <MetricsGrid />
+      <MetricsGrid analyses={analyses} />
 
       <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
         <div className="flex flex-col gap-gutter-xl lg:col-span-8">

@@ -8,7 +8,6 @@ import type {
   AppSettings,
   SampleContract,
 } from '@/types';
-import type { IconName } from '@/types/icons';
 
 export const MOCK_CONTRACT_SOURCE = `package vault
 
@@ -34,55 +33,6 @@ export const DEFAULT_FILENAME = 'grc20_vault.gno';
 /** The visible truncated fingerprint intentionally matches the Stitch export. */
 export const PRIMARY_FINGERPRINT =
   '9f84c2e1b80d44a7e12c09d211fa08c3a74c0e6b1d5a2f90c8e4b7a17b03a41d';
-
-export interface DashboardMetric {
-  id: string;
-  label: string;
-  value: number;
-  status: string;
-  icon: IconName;
-  tone: 'error' | 'warning' | 'tertiary' | 'success';
-  badge: 'critical' | 'high' | 'medium' | 'low';
-}
-
-export const DASHBOARD_METRICS: DashboardMetric[] = [
-  {
-    id: 'critical',
-    label: 'Critical vulnerabilities',
-    value: 3,
-    status: 'Action required',
-    icon: 'gpp_bad',
-    tone: 'error',
-    badge: 'critical',
-  },
-  {
-    id: 'high',
-    label: 'High-risk findings',
-    value: 7,
-    status: 'Review soon',
-    icon: 'warning',
-    tone: 'warning',
-    badge: 'high',
-  },
-  {
-    id: 'medium',
-    label: 'Medium-risk findings',
-    value: 14,
-    status: 'Moderate',
-    icon: 'shield',
-    tone: 'tertiary',
-    badge: 'medium',
-  },
-  {
-    id: 'low',
-    label: 'Low-risk findings',
-    value: 22,
-    status: 'Informational',
-    icon: 'verified_user',
-    tone: 'success',
-    badge: 'low',
-  },
-];
 
 interface MockRecordSeed {
   id: string;

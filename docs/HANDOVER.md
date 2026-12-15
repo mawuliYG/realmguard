@@ -224,3 +224,7 @@ Local `main` includes bind-host implementation commit `2f203cda8360a2a1647d65da9
 The operator completed a browser Publish and Verify in Mock AI mode. The disposable chain at `127.0.0.1:26667` independently returned the matching report and source hashes, publisher, risk `HIGH`, analyzer `0.1.0`, and block height `3`. Separate transaction RPC confirmed successful execution at block 3. See [the local receipt](CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip) for all hashes and evidence boundaries. The original node at port 26657, disposable node, private API, and frontend were left undisturbed.
 
 Go tests, vet, build, and Git whitespace checks passed. The next repository action is a bind-host and evidence PR after separate authorization. Public Testnet and Mainnet deployment and verification remain open.
+
+## Security Overview Metrics Follow-up
+
+Branch `feature/reactive-security-overview` starts from merged `main` at `0065b85d629e3c188713e98ae7426041d5ba2806`. `OverviewView` passes the existing AppProvider analyses to `MetricsGrid`. AppProvider replaces same-ID records and resets seeded history. The cards count completed Live API findings from retained session reports, with a separate informational count and no demo or sample contribution. Tests are in `frontend/src/components/dashboard/__tests__/metrics-grid.test.tsx`. All frontend checks passed, including 68 tests. This change does not alter the backend or registry.
