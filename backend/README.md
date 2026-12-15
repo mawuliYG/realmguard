@@ -35,11 +35,13 @@ AI-powered Gno smart contract explainer and static security analysis HTTP servic
 
 ## API Reference
 
+The integrated behavior below is recorded in local implementation commit `c5cbad514bc19572581a2fba78680a1d78246b14`. The live browser walkthrough used mock AI with registry routes disabled. Read-only local registry checks ran separately against the loaded realm. Authenticated publication and a follow-up Verify on the same record remain pending for this implementation.
+
 Base path: `/api` (JSON only). Errors follow `{ "error": "...", "code": <status> }`.
 
 ### `GET /api/health`
 
-Always returns HTTP `200` with current downstream status (`"connected"` or `"unreachable"`).
+Returns HTTP `200` with current downstream status when the handler runs. Shared middleware can still reject the request. In mock mode, Gemini health reports `connected` without a provider probe.
 
 ```json
 {
@@ -49,6 +51,31 @@ Always returns HTTP `200` with current downstream status (`"connected"` or `"unr
   "gemini": "connected"
 }
 ```
+
+### `GET /api/capabilities`
+
+Read-only configuration snapshot. Returns HTTP `200` and `Cache-Control: no-store`. This endpoint does not contact Gemini or a chain. Example for a local registry with Publish authorization configured:
+
+```json
+{
+  "instanceId": "550e8400-e29b-41d4-a716-446655440000",
+  "aiMode": "mock",
+  "registry": {
+    "enabled": true,
+    "publishEnabled": true,
+    "environment": "local",
+    "realmPath": "gno.land/r/dev/report_registry"
+  }
+}
+```
+
+- `instanceId` is an opaque, process-scoped UUID. Analyze sends the same ID in the CORS-exposed `X-RealmGuard-Instance-ID` response header. Store the submitted API origin and this ID alongside the analysis ID. If the origin changes, use the original backend or require reanalysis. If the instance changes, the report may still render locally but cache-dependent actions should ask for reanalysis. Expiry and LRU eviction can also produce `404` on the same instance.
+- `aiMode` is `mock` or `gemini` from server configuration. It establishes neither provider health nor whether Gemini enriched a particular report.
+- `registry.enabled` says whether the registry routes are registered. `registry.publishEnabled` additionally requires a valid configured bearer policy. It establishes neither caller authorization nor signer, RPC, realm, or funding readiness.
+- `registry.environment` is the operator's declaration from `GNO_CHAIN_ENVIRONMENT`. It returns `local`, `testnet`, `mainnet`, or `unknown`. A public label must agree with `GNO_NETWORK`. Missing, unsupported, or mismatched declarations return `unknown`. No RPC URL or label establishes public-chain verification.
+- `registry.realmPath` is the configured public realm path if it has the form `gno.land/r/<namespace>/<name>` with optional additional segments. Otherwise it is empty. The snapshot omits RPC addresses, credentials, and signing material.
+
+The frontend can adopt capabilities and provenance without changes to existing Health, Analyze, Explain, Publish, or Verify JSON shapes. Keep Explain and Publish disabled for demo and seeded records. Read-only Verify uses the server-returned canonical report hash and can work independently of analysis history.
 
 ### `POST /api/analyze`
 
@@ -128,6 +155,12 @@ Answers follow-up questions about a cached analysis.
 
 Canonicalizes the cached report JSON, hashes report + source (SHA-256), and submits `Publish` to the on-chain Gno registry realm.
 
+The route requires `Authorization: Bearer <operator token>` before accessing the report cache or signer. Configure `REGISTRY_PUBLISH_TOKEN` with a high-entropy operator-only secret of at least 32 bearer-token characters. The backend compares hashed tokens in constant time and strips the accepted header before the Publish handler. The credential must not ship in a frontend bundle, URL, or browser persistent storage. For the local demo, restrict access to the controlled environment. For shared or public use, enable only operator-controlled access with TLS and an agreed signer and transaction-abuse policy. CORS and the shared rate limit do not authorize publication.
+
+**Error codes:** `404` if the route is absent with `ENABLE_REGISTRY=false`. With registry enabled, absent or invalid token configuration returns `403` and missing, malformed, duplicate, or incorrect authorization returns `401` with a Bearer challenge. After authorization, malformed input returns `400`, a missing or expired analysis returns `404`, hashing failure returns `500`, and registry or signer failure returns `502`. Shared middleware can return `413` or `429` before the handler.
+
+Ask for explicit operator action to publish. A returned transaction hash does not establish confirmation or registry verification. Check the transaction and the matching report and source hashes on the intended chain and realm before showing verified status.
+
 **Request:**
 ```json
 {
@@ -162,7 +195,7 @@ Queries `GetReport` on the on-chain realm via `vm/qeval`.
   "publishedAt": 12345
 }
 ```
-If not found: `{ "found": false, ... }` with HTTP `200`.
+If not found, HTTP `200` includes `found: false` and zero values for the other fields. Verify requires no Publish token. An invalid hash sent to the route returns `400`, lookup or RPC failure returns `502`, and an absent or unmatched route returns `404`. `publishedAt` is block height. The response does not identify the chain or confirm a publication transaction.
 
 ---
 
@@ -173,12 +206,14 @@ If not found: `{ "found": false, ... }` with HTTP `200`.
 | `GEMINI_API_KEY` | *(required unless `MOCK_AI=true`)* | Google Gemini API key |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID |
 | `MOCK_AI` | `false` | Use deterministic canned AI responses (for local dev/CI) |
-| `GNO_NETWORK` | `testnet` | Target Gno network (`testnet` or `mainnet`) |
+| `GNO_NETWORK` | `testnet` | Selects Testnet or Mainnet RPC configuration and legacy explorer labels |
+| `GNO_CHAIN_ENVIRONMENT` | `unknown` | Operator declaration for capabilities. Set `local` for gnodev, or `testnet` or `mainnet` to match the configured public target |
 | `GNO_MAINNET_RPC_URL` | `https://rpc.gno.land/` | Mainnet (`gnoland-1`) RPC endpoint |
 | `GNO_TESTNET_RPC_URL` | `https://rpc.testnet.gno.land/` | Testnet RPC endpoint |
 | `GNO_REALM_PATH` | `gno.land/r/yourorg/report_registry` | On-chain registry realm path |
 | `GNO_DEPLOYER_MNEMONIC` | *(empty)* | 12/24-word mnemonic recovered in memory to sign `Publish` txs (keep on one line; never commit or log) |
-| `ENABLE_REGISTRY` | `false` | Enable `/api/registry/publish` and `/api/registry/verify/:reportHash` |
+| `ENABLE_REGISTRY` | `false` | Registers Publish and Verify routes. Publish additionally requires its bearer policy |
+| `REGISTRY_PUBLISH_TOKEN` | *(empty)* | Server-side operator secret. At least 32 characters from ASCII letters, digits, `.`, `_`, `~`, `+`, `/`, and `-`, with optional trailing `=` padding. Missing or invalid values disable Publish |
 | `PORT` | `8080` | HTTP server port |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,https://realmguard.vercel.app` | Comma-separated CORS origins |
 | `MAX_SOURCE_BYTES` | `102400` | Max source payload bytes (100 KiB) |
@@ -265,14 +300,15 @@ fly secrets set GNO_NETWORK=mainnet GNO_REALM_PATH=gno.land/r/<org>/report_regis
 The analyze -> publish -> verify flow has been exercised end-to-end against a locally running `gnodev` node. To run it locally:
 
 ```bash
-export GNO_NETWORK=testnet                 # configuration label only for a local chain
+export GNO_NETWORK=testnet                 # selects the RPC slot
+export GNO_CHAIN_ENVIRONMENT=local        # capabilities label for this deployment
 export GNO_TESTNET_RPC_URL=http://127.0.0.1:26657
 export GNO_REALM_PATH=gno.land/r/dev/report_registry
 export ENABLE_REGISTRY=true
 export GNO_DEPLOYER_MNEMONIC="..."         # inject via secret; one line; never commit or log
 ```
 
-Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/registry/verify/:reportHash`.
+Provide `REGISTRY_PUBLISH_TOKEN` through the local server secret configuration. Then call `POST /api/analyze`, authenticated `POST /api/registry/publish`, and read-only `GET /api/registry/verify/:reportHash`.
 
 **Important:** `GNO_NETWORK=testnet` makes the API report `network: "testnet"` and build a Gnoscan testnet URL, but a `gnodev` transaction is local-only. It is not on public Gno Testnet and will not appear on Gnoscan.
 

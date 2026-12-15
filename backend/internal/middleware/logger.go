@@ -25,7 +25,7 @@ func RequestID() gin.HandlerFunc {
 	}
 }
 
-// Logger uses Gin's structured log formatter including X-Request-ID, without logging request bodies.
+// Logger uses Gin's structured log formatter including X-Request-ID, without logging request bodies or query strings.
 func Logger() gin.HandlerFunc {
 	return gin.LoggerWithFormatter(func(param gin.LogFormatterParams) string {
 		reqID := ""
@@ -40,7 +40,7 @@ func Logger() gin.HandlerFunc {
 			param.Latency,
 			param.ClientIP,
 			param.Method,
-			param.Path,
+			param.Request.URL.EscapedPath(),
 			reqID,
 		)
 	})

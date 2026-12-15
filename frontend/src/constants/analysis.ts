@@ -26,10 +26,7 @@ export const READY_STATUS =
   'Ready to scan for reentrancy, overflow, and realm permission flaws.';
 
 export const ANALYZING_STATUS =
-  'Analyzing AST and Gno.land state transitions...';
-
-export const COPY_FINGERPRINT_HINT =
-  'Deterministic hash of AST + findings payload.';
+  'Analyzing submitted source…';
 
 export const NAVIGATION = [
   { label: 'Overview', to: '/overview', icon: 'dashboard' },

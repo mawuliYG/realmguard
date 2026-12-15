@@ -93,3 +93,32 @@ func TestExplainHandler_AIUnavailableReturns502(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &errResp))
 	assert.Equal(t, http.StatusBadGateway, errResp.Code)
 }
+
+func TestExplainHandler_ExpiredAnalysisID(t *testing.T) {
+	c := cache.New(10, 20*time.Millisecond)
+	c.Put("expiring-id", cache.Entry{SourceCode: "package demo"})
+	_, exists := c.Get("expiring-id")
+	require.True(t, exists)
+	require.Eventually(t, func() bool {
+		_, found := c.Get("expiring-id")
+		return !found
+	}, time.Second, 5*time.Millisecond)
+
+	r := setupExplainRouter(c, ai.NewClient("", "", time.Second, true))
+	req := httptest.NewRequest(http.MethodPost, "/api/explain", bytes.NewBufferString(`{"analysisId":"expiring-id","question":"Explain this"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	require.Equal(t, http.StatusNotFound, w.Code)
+	require.JSONEq(t, `{"error":"analysis not found or expired","code":404}`, w.Body.String())
+}
+
+func TestExplainHandler_BlankQuestion(t *testing.T) {
+	r := setupExplainRouter(nil, nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/explain", bytes.NewBufferString(`{"analysisId":"id","question":" "}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	require.Equal(t, http.StatusBadRequest, w.Code)
+	require.JSONEq(t, `{"error":"analysisId and question must not be empty","code":400}`, w.Body.String())
+}

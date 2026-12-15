@@ -13,9 +13,10 @@ const toneClasses: Record<DashboardMetric['tone'], string> = {
 export function MetricsGrid() {
   return (
     <section
-      aria-label="Security overview"
+      aria-label="Sample metrics"
       className="grid grid-cols-1 items-stretch gap-gutter-lg sm:grid-cols-2 lg:grid-cols-4"
     >
+      <p className="col-span-full text-body-sm text-outline">Sample metrics · illustrative data</p>
       {DASHBOARD_METRICS.map((metric) => (
         <article
           key={metric.id}

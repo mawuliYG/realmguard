@@ -103,3 +103,23 @@ Frontend implementation and tests committed locally as `38b7a64a9421e971fde85c2a
 ### Credential Incident Follow-up
 
 - The project owner confirmed revocation of the Gemini API key exposed in the 2026-12-13 terminal incident. This was owner confirmation without independent verification through Google AI Studio. The prior redacted heuristic scan found no credential-pattern matches in the outgoing changes. Credential values must never be included in repository documentation or logs.
+
+
+### MVP Sprint 1 Backend Readiness
+
+- Added a read-only capability snapshot and an Analyze instance header without changing existing response bodies. Updated backend router, models, configuration, and CORS.
+- Added fail-closed bearer authorization for registry publication and removed query strings from request logs. Preserved read-only Verify, Analyze, Explain, and the registry signer implementation.
+- Added focused router, health, registry, and Explain tests using in-process requests and test doubles. Documented the exact contract in `backend/README.md`.
+
+### MVP Sprint 2 Frontend Integration
+
+- Added runtime checks for capabilities, Publish receipts, and Verify responses. Analyze records capture the original API URL, instance header, and analysis ID.
+- Added Explain and explicit operator-confirmed local Publish in the report. The operator token is used only in the confirmed Publish request. Indeterminate submission outcomes stay visible in session history without automatic retries.
+- Added report-associated registry lookups and standalone verification. Removed the dashboard's static attestation, labeled sample metrics and history, and removed the page header's unsupported network connection indicator.
+- Added mocked report integration tests plus an Analyze provenance regression test. No backend application or realm changes were made in Sprint 2.
+
+### MVP Integration and Local Registry Readiness
+
+- Committed the Sprint 1 and 2 application and test changes locally as `c5cbad514bc19572581a2fba78680a1d78246b14`. The commit contains 28 backend and frontend files. This documentation follow-up covers the API README and four tracking docs.
+- Final offline verification passed with 63 frontend tests, frontend lint, typecheck and build, the offline Go suite, Gno lint, and four realm tests.
+- Live Chromium Analyze and Explain passed in mock AI mode with registry routes disabled. Sprint 4A separately verified read-only lookup against a fresh local realm. An enabled-signer Publish/Verify roundtrip remains pending. No public Testnet or Mainnet deployment was performed.

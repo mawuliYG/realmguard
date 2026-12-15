@@ -64,6 +64,27 @@ export type AnalyzeResponse = ApiAnalyzeResponse;
 export type FingerprintAlgorithm = 'SHA-256' | 'FNV-1a 32-bit';
 
 /** Normalized report used by the UI. */
+export interface AnalysisBackend {
+  apiBaseUrl: string;
+  instanceId: string;
+  analysisId: string;
+}
+
+export interface BackendCapabilities {
+  instanceId: string;
+  aiMode: 'mock' | 'gemini';
+  registry: {
+    enabled: boolean;
+    publishEnabled: boolean;
+    environment: 'local' | 'testnet' | 'mainnet' | 'unknown';
+    realmPath: string;
+  };
+}
+
+export type Publication =
+  | { status: 'uncertain' }
+  | { status: 'submitted'; receipt: PublishResponse; registry: BackendCapabilities['registry'] };
+
 export interface AnalysisRecord {
   id: string;
   filename: string;
@@ -78,6 +99,9 @@ export interface AnalysisRecord {
   fingerprint: string;
   fingerprintAlgorithm?: FingerprintAlgorithm;
   mode: 'api' | 'demo';
+  backend?: AnalysisBackend;
+  sample?: true;
+  publication?: Publication;
 }
 
 export interface AnalyzeInput {

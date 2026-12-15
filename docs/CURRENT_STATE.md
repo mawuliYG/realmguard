@@ -97,3 +97,45 @@ Command:
 - From `backend/`, `GOPROXY=off GOSUMDB=off GOTELEMETRY=off MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 ./...` passed.
 - From `backend/gno/report_registry/` with `PATH="$HOME/.gno/bin:$PATH" GNOROOT="$HOME/.gno/src" GOPROXY=off GOSUMDB=off`, `gno lint .` and `gno test . -v` passed (four tests).
 - From the repository root, `git diff --check` and `git diff --check origin/main...HEAD` passed.
+
+
+## MVP Sprint 1 Backend Verification
+
+On the Sprint 1 working tree, later captured in `c5cbad514bc19572581a2fba78680a1d78246b14`, automated tests cover the Health response, capability fields and instance header, actual Gno-source analysis, allowed-origin preflight, disabled or unauthorized signing, canonical hashes passed to a registry double, Verify success/miss/error, and cached, expired, and invalid Explain requests. The draft product spec branch and existing frontend contracts were preserved.
+
+| From | Command | Result |
+|---|---|---|
+| `backend/` | `GOPROXY=off GOSUMDB=off GOTELEMETRY=off GOTOOLCHAIN=local MOCK_AI=true mise exec go@1.24.13 -- go test -count=1 ./...` | Pass |
+| `backend/` | `GOPROXY=off GOSUMDB=off GOTELEMETRY=off GOTOOLCHAIN=local MOCK_AI=true mise exec go@1.24.13 -- go vet ./...` | Pass |
+| `backend/` | Same environment and toolchain, `go build -o <temporary-file> ./cmd/api` | Pass |
+| `backend/gno/report_registry/` | `gno lint .` and `gno test . -v` with local Gno 1.8.1 on PATH, `GNOROOT=$HOME/.gno/src`, `GOPROXY=off`, and `GOSUMDB=off` | Lint and four tests pass |
+| Root | `git diff --check` | Pass |
+
+There is no new live test evidence. The capability environment is operator-declared. The browser does not yet consume the new contract, and neither the authenticated local roundtrip nor public chain or deployment has been exercised in this sprint.
+
+## MVP Sprint 2 Frontend Verification
+
+In the integrated implementation `c5cbad514bc19572581a2fba78680a1d78246b14`, API reports retain their original API URL, backend instance ID, and analysis ID. Explain and Publish refresh capabilities and require the same endpoint and instance. Demo and sample reports cannot perform either action. Standalone Verify uses the configured registry without requiring an analysis ID or token.
+
+The report UI supports explicit local operator Publish on a loopback endpoint with the backend declaring `local` and enabling publication. The token is cleared from the form on submission or close and travels only in that Publish request's authorization header. Receipts and uncertain outcomes live in session report state. A registry lookup can confirm that recorded hashes match, while transaction confirmation is outside the current API contract. The capability environment and realm are operator-declared. The dashboard no longer displays a fabricated attestation and now labels sample metrics and seeded reports.
+
+| Check | Result |
+|---|---|
+| Frontend `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run`, and `pnpm run build` using installed dependencies and cached pnpm 10.34.10 | All passed. 63 tests across three files. |
+| Offline Go tests, vet, and build using the Sprint 1 commands above | All passed. |
+| Local `gno lint .` and `gno test . -v` with the Sprint 1 settings | Lint passed and all four realm tests passed. |
+| `git diff --check` | Passed. |
+
+Sprint 2 adds mocked transport and UI evidence. Historical browser analysis and local `gnodev` roundtrip evidence predates this integration. Final browser and CORS verification, authenticated local publication, and public network testing remain pending. No service, live provider, or chain was used in this sprint.
+
+## MVP Sprint 3 Live Analyze and Explain (2026-12-15)
+
+On the Sprint 1 and 2 working tree, Go 1.24.13 and Vite served `localhost:8080` and `localhost:5173` with mock AI, registry routes disabled, and browser demo fallback off. Real HTTP verified health and capabilities, stable instance ID, CORS preflights (`204`), Analyze (`200` and malformed source `422`), Explain (`200`, blank `400`, missing analysis `404`), and the disabled read-only Verify route (`404`). Headless Chromium rendered the live API report and mock AI answer using the original analysis ID. A deliberately substituted absent ID exercised real `404` recovery and question retention. The browser blocked Explain and Publish after an API endpoint change and for demo and seeded reports.
+
+The walkthrough issued zero Publish requests. No gnodev listener was found. The realm manifest names `gno.land/r/dev/report_registry`. The walkthrough services were shut down. There was no application change or new offline suite run. Authorized local registry publication and lookup on an enabled realm remain separate checks.
+
+## Integrated MVP Commit and Final Offline Checks (2026-12-15)
+
+The completed application and test changes are committed locally as `c5cbad514bc19572581a2fba78680a1d78246b14`. The final pre-commit rerun passed frontend lint, typecheck, build, and 63 tests on pinned pnpm 10.34.10. The offline Go suite and the local Gno lint and four realm tests passed with the commands recorded above. Git whitespace checks and a redacted credential-pattern scan passed. Chromium Analyze/Explain evidence above is from the live mock-AI walkthrough with registry disabled.
+
+Sprint 4A verified the loaded local realm and read-only lookup against the real loopback RPC. In-process Verify returned `200` with `found: false` for fresh-state misses, `400` for a malformed hash, and `502` for an unavailable RPC or realm. The current implementation has no verified Publish/Verify transaction roundtrip. The local signer needs funding, operator credentials need safe provisioning, and the enabled API needs a verified loopback restriction. There is no public Testnet or Mainnet deployment evidence.

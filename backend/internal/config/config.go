@@ -14,12 +14,14 @@ type Config struct {
 	GeminiModel  string
 	MockAI       bool
 
-	GnoNetwork          string
-	GnoMainnetRPCURL    string
-	GnoTestnetRPCURL    string
-	GnoRealmPath        string
-	GnoDeployerMnemonic string
-	EnableRegistry      bool
+	GnoNetwork           string
+	GnoChainEnvironment  string
+	GnoMainnetRPCURL     string
+	GnoTestnetRPCURL     string
+	GnoRealmPath         string
+	GnoDeployerMnemonic  string
+	EnableRegistry       bool
+	RegistryPublishToken string
 
 	Port           string
 	AllowedOrigins []string
@@ -37,24 +39,26 @@ type Config struct {
 // Load reads configuration from environment variables with spec defaults and validates required fields.
 func Load() (*Config, error) {
 	cfg := &Config{
-		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
-		GeminiModel:         getEnvOrDefault("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-		MockAI:              getEnvBool("MOCK_AI", false),
-		GnoNetwork:          strings.ToLower(getEnvOrDefault("GNO_NETWORK", "testnet")),
-		GnoMainnetRPCURL:    getEnvOrDefault("GNO_MAINNET_RPC_URL", "https://rpc.gno.land/"),
-		GnoTestnetRPCURL:    getEnvOrDefault("GNO_TESTNET_RPC_URL", "https://rpc.testnet.gno.land/"),
-		GnoRealmPath:        getEnvOrDefault("GNO_REALM_PATH", "gno.land/r/yourorg/report_registry"),
-		GnoDeployerMnemonic: strings.TrimSpace(os.Getenv("GNO_DEPLOYER_MNEMONIC")),
-		EnableRegistry:      getEnvBool("ENABLE_REGISTRY", false),
-		Port:                getEnvOrDefault("PORT", "8080"),
-		AllowedOrigins:      splitCSV(getEnvOrDefault("ALLOWED_ORIGINS", "http://localhost:5173,https://realmguard.vercel.app")),
-		MaxSourceBytes:      getEnvInt("MAX_SOURCE_BYTES", 102400),
-		MaxSourceLines:      getEnvInt("MAX_SOURCE_LINES", 5000),
-		AITimeout:           time.Duration(getEnvInt("AI_TIMEOUT_SECONDS", 15)) * time.Second,
-		RPCTimeout:          time.Duration(getEnvInt("RPC_TIMEOUT_SECONDS", 15)) * time.Second,
-		RateLimitPerMinute:  getEnvInt("RATE_LIMIT_PER_MINUTE", 10),
-		CacheSize:           getEnvInt("CACHE_SIZE", 100),
-		CacheTTL:            time.Duration(getEnvInt("CACHE_TTL_MINUTES", 30)) * time.Minute,
+		GeminiAPIKey:         strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
+		GeminiModel:          getEnvOrDefault("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+		MockAI:               getEnvBool("MOCK_AI", false),
+		GnoNetwork:           strings.ToLower(getEnvOrDefault("GNO_NETWORK", "testnet")),
+		GnoChainEnvironment:  strings.ToLower(getEnvOrDefault("GNO_CHAIN_ENVIRONMENT", "unknown")),
+		GnoMainnetRPCURL:     getEnvOrDefault("GNO_MAINNET_RPC_URL", "https://rpc.gno.land/"),
+		GnoTestnetRPCURL:     getEnvOrDefault("GNO_TESTNET_RPC_URL", "https://rpc.testnet.gno.land/"),
+		GnoRealmPath:         getEnvOrDefault("GNO_REALM_PATH", "gno.land/r/yourorg/report_registry"),
+		GnoDeployerMnemonic:  strings.TrimSpace(os.Getenv("GNO_DEPLOYER_MNEMONIC")),
+		EnableRegistry:       getEnvBool("ENABLE_REGISTRY", false),
+		RegistryPublishToken: os.Getenv("REGISTRY_PUBLISH_TOKEN"),
+		Port:                 getEnvOrDefault("PORT", "8080"),
+		AllowedOrigins:       splitCSV(getEnvOrDefault("ALLOWED_ORIGINS", "http://localhost:5173,https://realmguard.vercel.app")),
+		MaxSourceBytes:       getEnvInt("MAX_SOURCE_BYTES", 102400),
+		MaxSourceLines:       getEnvInt("MAX_SOURCE_LINES", 5000),
+		AITimeout:            time.Duration(getEnvInt("AI_TIMEOUT_SECONDS", 15)) * time.Second,
+		RPCTimeout:           time.Duration(getEnvInt("RPC_TIMEOUT_SECONDS", 15)) * time.Second,
+		RateLimitPerMinute:   getEnvInt("RATE_LIMIT_PER_MINUTE", 10),
+		CacheSize:            getEnvInt("CACHE_SIZE", 100),
+		CacheTTL:             time.Duration(getEnvInt("CACHE_TTL_MINUTES", 30)) * time.Minute,
 	}
 
 	if err := cfg.Validate(); err != nil {

@@ -1,20 +1,24 @@
 import { API_TIMEOUT_MS } from '@/constants/analysis';
 import { isRiskLevel } from '@/lib/format';
 import type {
+  AnalysisBackend,
+  AnalysisRecord,
   AnalyzeInput,
   ApiAnalyzeResponse,
   ApiErrorBody,
+  BackendCapabilities,
   ExplainResponse,
   Finding,
   FunctionInfo,
   HealthResponse,
+  PublishResponse,
   VerifyResponse,
 } from '@/types';
 
 export class ApiError extends Error {
   readonly status: number;
 
-  constructor(message: string, status = 0, readonly demoEligible = false) {
+  constructor(message: string, status = 0, readonly demoEligible = false, readonly malformed = false) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -33,9 +37,13 @@ async function request<T>(
   baseUrl: string,
   path: string,
   init: RequestInit = {},
+  options: { onResponse?: (response: Response) => void; privateErrors?: boolean } = {},
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const abort = () => controller.abort();
+  const timeout = setTimeout(abort, API_TIMEOUT_MS);
+  init.signal?.addEventListener('abort', abort, { once: true });
+  if (init.signal?.aborted) abort();
 
   try {
     const response = await fetch(withApiPath(baseUrl, path), {
@@ -50,10 +58,12 @@ async function request<T>(
     if (!response.ok) {
       let body: ApiErrorBody | undefined;
 
-      try {
-        body = (await response.json()) as ApiErrorBody;
-      } catch {
-        // Some proxy errors do not carry a JSON body.
+      if (!options.privateErrors) {
+        try {
+          body = (await response.json()) as ApiErrorBody;
+        } catch {
+          // Some proxy errors do not carry a JSON body.
+        }
       }
 
       throw new ApiError(
@@ -65,10 +75,12 @@ async function request<T>(
     }
 
     try {
-      return (await response.json()) as T;
+      const body = (await response.json()) as T;
+      options.onResponse?.(response);
+      return body;
     } catch (error) {
       if (controller.signal.aborted) throw error;
-      throw new ApiError('The RealmGuard API returned an unreadable or malformed JSON response.', 502);
+      throw new ApiError('The RealmGuard API returned an unreadable or malformed JSON response.', 502, false, true);
     }
   } catch (error) {
     if (error instanceof ApiError) {
@@ -86,6 +98,7 @@ async function request<T>(
     );
   } finally {
     clearTimeout(timeout);
+    init.signal?.removeEventListener('abort', abort);
   }
 }
 
@@ -217,14 +230,18 @@ function assertAnalyzeResponse(value: unknown): asserts value is ApiAnalyzeRespo
 export async function analyzeSource(
   baseUrl: string,
   input: AnalyzeInput,
+  onInstance?: (instanceId: string) => void,
 ): Promise<ApiAnalyzeResponse> {
   const response = await request<unknown>(baseUrl, '/api/analyze', {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       filename: input.filename,
       sourceCode: input.sourceCode,
     }),
+  }, {
+    onResponse: (res) => onInstance?.(res.headers?.get('X-RealmGuard-Instance-ID')?.trim() ?? ''),
   });
 
   assertAnalyzeResponse(response);
@@ -250,26 +267,124 @@ export async function askQuestion(
   baseUrl: string,
   analysisId: string,
   question: string,
+  signal?: AbortSignal,
 ): Promise<ExplainResponse> {
   const response = await request<Partial<ExplainResponse>>(baseUrl, '/api/explain', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ analysisId, question }),
+    redirect: 'error',
+    signal,
   });
 
-  if (typeof response.answer !== 'string') {
+  if (!isRecord(response) || typeof response.answer !== 'string' || !response.answer.trim()) {
     throw new ApiError('The API returned an incomplete explanation.', 502);
   }
 
   return response as ExplainResponse;
 }
 
+function malformedResponse(route: string) {
+  return new ApiError(`The API returned a malformed ${route} response.`, 502, false, true);
+}
+
+export async function fetchCapabilities(baseUrl: string, signal?: AbortSignal): Promise<BackendCapabilities> {
+  const value = await request<unknown>(baseUrl, '/api/capabilities', { cache: 'no-store', redirect: 'error', signal });
+  if (
+    !isRecord(value) || typeof value.instanceId !== 'string' || !value.instanceId.trim() ||
+    (value.aiMode !== 'mock' && value.aiMode !== 'gemini') || !isRecord(value.registry)
+  ) throw malformedResponse('capabilities');
+
+  const { enabled, publishEnabled, environment, realmPath } = value.registry;
+  if (
+    typeof enabled !== 'boolean' || typeof publishEnabled !== 'boolean' ||
+    (publishEnabled && !enabled) || typeof realmPath !== 'string' ||
+    (environment !== 'local' && environment !== 'testnet' && environment !== 'mainnet' && environment !== 'unknown')
+  ) throw malformedResponse('capabilities');
+
+  return {
+    instanceId: value.instanceId,
+    aiMode: value.aiMode,
+    registry: { enabled, publishEnabled, environment, realmPath },
+  };
+}
+
+export const REANALYZE = 'Reanalyze with the configured backend before using this action.';
+
+export function currentAnalysisBackend(analysis: AnalysisRecord, baseUrl: string): AnalysisBackend | undefined {
+  const backend = analysis.backend;
+  if (analysis.mode === 'api' && !analysis.sample && backend?.instanceId &&
+      backend.analysisId === analysis.id && backend.apiBaseUrl === normalizeBaseUrl(baseUrl)) {
+    return backend;
+  }
+}
+
+export function canPublishLocally(baseUrl: string, capabilities: BackendCapabilities): boolean {
+  if (!capabilities.registry.enabled || !capabilities.registry.publishEnabled ||
+      capabilities.registry.environment !== 'local' || !capabilities.registry.realmPath) return false;
+
+  try {
+    const url = new URL(baseUrl);
+    return ['http:', 'https:'].includes(url.protocol) &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+      !url.username && !url.password && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
+}
+
+export function isCanonicalHash(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value);
+}
+
+export async function publishReport(
+  backend: AnalysisBackend,
+  capabilities: BackendCapabilities,
+  token: string,
+): Promise<PublishResponse> {
+  if (!token.trim() || backend.instanceId !== capabilities.instanceId || !canPublishLocally(backend.apiBaseUrl, capabilities)) {
+    throw new ApiError('Publish is unavailable for this report and backend.', 403);
+  }
+  const value = await request<unknown>(backend.apiBaseUrl, '/api/registry/publish', {
+    method: 'POST',
+    redirect: 'error',
+    credentials: 'omit',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ analysisId: backend.analysisId }),
+  }, { privateErrors: true });
+
+  if (
+    !isRecord(value) || Object.values(value).some((field) => typeof field === 'string' && field.includes(token)) ||
+    !isCanonicalHash(value.txHash) || !isCanonicalHash(value.reportHash) ||
+    !isCanonicalHash(value.sourceHash) || (value.network !== 'testnet' && value.network !== 'mainnet') ||
+    typeof value.explorerUrl !== 'string' || !value.explorerUrl.trim()
+  ) throw malformedResponse('Publish');
+
+  const { txHash, reportHash, sourceHash, network, explorerUrl } = value;
+  return { txHash, reportHash, sourceHash, network, explorerUrl };
+}
+
 export async function verifyReport(
   baseUrl: string,
   reportHash: string,
 ): Promise<VerifyResponse> {
-  return request<VerifyResponse>(
-    baseUrl,
-    `/api/registry/verify/${encodeURIComponent(reportHash)}`,
-  );
+  if (!isCanonicalHash(reportHash)) throw new ApiError('Enter a 64-character hexadecimal canonical report hash.', 400);
+  const value = await request<unknown>(baseUrl, `/api/registry/verify/${encodeURIComponent(reportHash)}`, { cache: 'no-store', redirect: 'error' });
+  if (
+    !isRecord(value) || typeof value.found !== 'boolean' ||
+    typeof value.reportHash !== 'string' || typeof value.sourceHash !== 'string' ||
+    typeof value.analyzerVersion !== 'string' || typeof value.riskClassification !== 'string' ||
+    typeof value.publisher !== 'string' || typeof value.publishedAt !== 'number' ||
+    !Number.isSafeInteger(value.publishedAt)
+  ) throw malformedResponse('Verify');
+
+  const { found, sourceHash, analyzerVersion, riskClassification, publisher, publishedAt } = value;
+  if (found) {
+    if (!isCanonicalHash(value.reportHash) || !isCanonicalHash(sourceHash) || !analyzerVersion.trim() ||
+        !isRiskLevel(riskClassification) || !publisher.trim() || publishedAt <= 0) throw malformedResponse('Verify');
+    if (value.reportHash !== reportHash) throw new ApiError('The registry returned a different report hash.', 502);
+  } else if (value.reportHash || sourceHash || analyzerVersion || riskClassification || publisher || publishedAt !== 0) {
+    throw malformedResponse('Verify');
+  }
+  return { found, reportHash: value.reportHash, sourceHash, analyzerVersion, riskClassification, publisher, publishedAt };
 }

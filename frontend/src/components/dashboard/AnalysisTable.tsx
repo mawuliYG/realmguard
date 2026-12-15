@@ -77,7 +77,7 @@ export function AnalysisTable({
                   <td className="px-gutter-lg py-gutter-md">
                     <div className="flex flex-col">
                       <span className="font-mono text-mono-md text-on-surface">
-                        {analysis.filename}
+                        {analysis.filename}{analysis.sample ? ' (sample)' : ''}
                       </span>
                       <span className="font-mono text-mono-sm text-outline">
                         {analysis.realmPath}

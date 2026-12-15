@@ -10,7 +10,7 @@ import type { AnalysisRecord } from '@/types';
 
 export function AppShell() {
   const location = useLocation();
-  const { report, closeReport } = useApp();
+  const { report, closeReport, settings, updatePublication } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastReport, setLastReport] = useState<AnalysisRecord | null>(report);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
@@ -58,7 +58,9 @@ export function AppShell() {
 
       <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <ReportModal
-        analysis={lastReport}
+        analysis={report ?? lastReport}
+        apiBaseUrl={settings.apiBaseUrl}
+        onPublication={updatePublication}
         open={Boolean(report)}
         onClose={closeReport}
       />
