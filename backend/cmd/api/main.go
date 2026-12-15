@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"os/signal"
 	"regexp"
@@ -48,15 +49,20 @@ func main() {
 	router := setupRouter(cfg, store, aiClient, regClient)
 
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
+		Addr:              cfg.ListenAddress(),
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
+	listener, err := net.Listen("tcp", srv.Addr)
+	if err != nil {
+		log.Fatalf("listen error: %v", err)
+	}
+
 	go func() {
-		log.Printf("RealmGuard backend listening on :%s (network=%s, registry_enabled=%t, mock_ai=%t)",
-			cfg.Port, cfg.GnoNetwork, cfg.EnableRegistry, cfg.MockAI)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Printf("RealmGuard backend listening on %s (network=%s, registry_enabled=%t, mock_ai=%t)",
+			listener.Addr(), cfg.GnoNetwork, cfg.EnableRegistry, cfg.MockAI)
+		if err := srv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("server error: %v", err)
 		}
 	}()
