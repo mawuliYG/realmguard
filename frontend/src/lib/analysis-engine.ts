@@ -7,7 +7,7 @@ import {
   MAX_SOURCE_LIMIT_SUMMARY,
   MAX_SOURCE_LINES,
 } from '@/constants/analysis';
-import { analyzeSource, ApiError } from '@/lib/api-client';
+import { analyzeSource, ApiError, normalizeBaseUrl } from '@/lib/api-client';
 import { reportFingerprint } from '@/lib/fingerprint';
 import { countSourceLines, pluralize, severityToRisk } from '@/lib/format';
 import type {
@@ -372,8 +372,9 @@ export async function runAnalysis(
 
   if (settings.apiBaseUrl.trim()) {
     let response: ApiAnalyzeResponse;
+    let instanceId = '';
     try {
-      response = await analyzeSource(settings.apiBaseUrl, input);
+      response = await analyzeSource(settings.apiBaseUrl, input, (id) => { instanceId = id; });
     } catch (error) {
       const userError = toUserFacingApiError(error);
       if (!settings.fallbackToDemo || !(error instanceof ApiError && error.demoEligible)) {
@@ -389,7 +390,15 @@ export async function runAnalysis(
       };
     }
 
-    return { analysis: await toAnalysisRecord(response, input), source: 'api' };
+    const analysis = await toAnalysisRecord(response, input);
+    if (instanceId) {
+      analysis.backend = {
+        apiBaseUrl: normalizeBaseUrl(settings.apiBaseUrl),
+        instanceId,
+        analysisId: response.id,
+      };
+    }
+    return { analysis, source: 'api' };
   }
 
   await delay(DEMO_ANALYSIS_DELAY_MS);

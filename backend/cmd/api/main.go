@@ -6,15 +6,18 @@ import (
 	"log"
 	"net/http"
 	"os/signal"
+	"regexp"
 	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/joho/godotenv"
 	"github.com/yourorg/realmguard/backend/internal/cache"
 	"github.com/yourorg/realmguard/backend/internal/config"
 	"github.com/yourorg/realmguard/backend/internal/handlers"
 	"github.com/yourorg/realmguard/backend/internal/middleware"
+	"github.com/yourorg/realmguard/backend/internal/models"
 	"github.com/yourorg/realmguard/backend/internal/services/ai"
 	"github.com/yourorg/realmguard/backend/internal/services/registry"
 )
@@ -72,6 +75,8 @@ func main() {
 	log.Println("server exited cleanly")
 }
 
+var realmPathPattern = regexp.MustCompile(`^gno[.]land/r/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)+$`)
+
 func setupRouter(
 	cfg *config.Config,
 	store *cache.Cache,
@@ -90,14 +95,47 @@ func setupRouter(
 	analyzeHandler := handlers.NewAnalyzeHandler(store, aiClient, cfg.MaxSourceBytes, cfg.MaxSourceLines)
 	explainHandler := handlers.NewExplainHandler(store, aiClient)
 
+	publishGuard, publishConfigured := middleware.RegistryPublishAuthorization(cfg.RegistryPublishToken)
+	capabilities := models.CapabilitiesResponse{
+		InstanceID: uuid.NewString(),
+		AIMode:     "gemini",
+		Registry: models.RegistryCapabilities{
+			Enabled:        cfg.EnableRegistry,
+			PublishEnabled: cfg.EnableRegistry && publishConfigured,
+			Environment:    "unknown",
+		},
+	}
+	if cfg.MockAI {
+		capabilities.AIMode = "mock"
+	}
+	switch cfg.GnoChainEnvironment {
+	case "local":
+		capabilities.Registry.Environment = "local"
+	case "testnet", "mainnet":
+		if cfg.GnoChainEnvironment == cfg.GnoNetwork {
+			capabilities.Registry.Environment = cfg.GnoChainEnvironment
+		}
+	}
+	if realmPathPattern.MatchString(cfg.GnoRealmPath) {
+		capabilities.Registry.RealmPath = cfg.GnoRealmPath
+	}
+
 	api := router.Group("/api")
 	api.GET("/health", healthHandler.Get)
-	api.POST("/analyze", analyzeHandler.Post)
+	api.GET("/capabilities", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		c.JSON(http.StatusOK, capabilities)
+	})
+	api.POST("/analyze", func(c *gin.Context) {
+		c.Header(models.BackendInstanceHeader, capabilities.InstanceID)
+		c.Header("Cache-Control", "no-store")
+		analyzeHandler.Post(c)
+	})
 	api.POST("/explain", explainHandler.Post)
 
 	if cfg.EnableRegistry {
 		regHandler := handlers.NewRegistryHandler(store, regClient)
-		api.POST("/registry/publish", regHandler.Publish)
+		api.POST("/registry/publish", publishGuard, regHandler.Publish)
 		api.GET("/registry/verify/:reportHash", regHandler.Verify)
 	}
 

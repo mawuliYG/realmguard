@@ -25,7 +25,7 @@ export function OverviewView() {
     <>
       <PageHeader
         title="Security Overview"
-        description="Audit .gno smart contracts, inspect vulnerability severity, and verify on-chain report attestations."
+        description="Review Gno smart contracts, inspect findings, and look up canonical report hashes."
       />
 
       <MetricsGrid />

@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { DEFAULT_APP_SETTINGS, MOCK_ANALYSES } from '@/data/mock-data';
 import { useLocalStorageState } from '@/hooks/useLocalStorageState';
-import type { AnalysisRecord, AppSettings, Network } from '@/types';
+import type { AnalysisRecord, AppSettings, Network, Publication } from '@/types';
 
 const SETTINGS_KEY = 'realmguard.settings.v1';
 const MAX_SESSION_ANALYSES = 20;
@@ -23,6 +23,7 @@ interface AppContextValue {
   report: AnalysisRecord | null;
   openReport: (analysis: AnalysisRecord) => void;
   closeReport: () => void;
+  updatePublication: (analysis: AnalysisRecord, publication: Publication | undefined) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -82,6 +83,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const closeReport = useCallback(() => setReport(null), []);
 
+  const updatePublication = useCallback((analysis: AnalysisRecord, publication: Publication | undefined) => {
+    function update(record: AnalysisRecord): AnalysisRecord {
+      if (record.id !== analysis.id || record.backend?.instanceId !== analysis.backend?.instanceId ||
+          record.backend?.apiBaseUrl !== analysis.backend?.apiBaseUrl) return record;
+      return { ...record, publication };
+    }
+    setAnalyses((previous) => previous.map(update));
+    setReport((previous) => previous ? update(previous) : previous);
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       settings,
@@ -93,6 +104,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       report,
       openReport,
       closeReport,
+      updatePublication,
     }),
     [
       settings,
@@ -103,6 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       report,
       openReport,
       closeReport,
+      updatePublication,
     ],
   );
 

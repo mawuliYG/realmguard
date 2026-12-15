@@ -58,6 +58,19 @@ describe('analysis API contract adapter', () => {
     expect(result.metadata.analyzerVersion).toBe('0.1.0');
   });
 
+  it('captures the originating backend and exposed instance ID from Analyze', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(validResponse), {
+      headers: { 'X-RealmGuard-Instance-ID': 'instance-one' },
+    })));
+    const result = await runAnalysis(
+      { filename: 'vault.gno', sourceCode: 'package main' },
+      { apiBaseUrl: 'http://localhost:8080/', network: 'testnet', fallbackToDemo: false },
+    );
+    expect(result.analysis.backend).toEqual({
+      apiBaseUrl: 'http://localhost:8080', instanceId: 'instance-one', analysisId: validResponse.id,
+    });
+  });
+
   it('maps backend fields into the UI analysis record', async () => {
     const record = await toAnalysisRecord(validResponse, {
       filename: 'submitted.gno',

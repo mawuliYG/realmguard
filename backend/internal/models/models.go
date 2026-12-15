@@ -66,6 +66,21 @@ type HealthResponse struct {
 	Gemini  string `json:"gemini"`
 }
 
+const BackendInstanceHeader = "X-RealmGuard-Instance-ID"
+
+type CapabilitiesResponse struct {
+	InstanceID string               `json:"instanceId"`
+	AIMode     string               `json:"aiMode"`
+	Registry   RegistryCapabilities `json:"registry"`
+}
+
+type RegistryCapabilities struct {
+	Enabled        bool   `json:"enabled"`
+	PublishEnabled bool   `json:"publishEnabled"`
+	Environment    string `json:"environment"`
+	RealmPath      string `json:"realmPath"`
+}
+
 type PublishRequest struct {
 	AnalysisID string `json:"analysisId" binding:"required"`
 }

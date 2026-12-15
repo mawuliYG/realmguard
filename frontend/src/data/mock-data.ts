@@ -1,6 +1,5 @@
 import {
   DEMO_ANALYZER_VERSION,
-  COPY_FINGERPRINT_HINT,
   DISCLAIMER_TEXT,
 } from '@/constants/analysis';
 import type {
@@ -109,6 +108,7 @@ function mockRecord(seed: MockRecordSeed): AnalysisRecord {
     },
     disclaimer: DISCLAIMER_TEXT,
     mode: 'demo',
+    sample: true,
   };
 }
 
@@ -320,17 +320,6 @@ export const MOCK_ANALYSES: AnalysisRecord[] = [
     ],
   }),
 ];
-
-export const TRUST_VERIFICATION = {
-  status: 'Synced',
-  blockHeight: '4,812,904',
-  latency: '42 ms',
-  attestation: 'Attested',
-  realmPath: 'gno.land/r/realmguard/registry',
-  txHash: '0x8f3a...c91e',
-  fingerprint: PRIMARY_FINGERPRINT,
-  fingerprintHint: COPY_FINGERPRINT_HINT,
-} as const;
 
 export const NETWORK_LABELS = {
   testnet: 'Gno.land Testnet 4',

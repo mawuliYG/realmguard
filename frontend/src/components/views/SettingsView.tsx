@@ -3,7 +3,7 @@ import { useApp } from '@/app/AppProvider';
 import { useToast } from '@/app/ToastProvider';
 import { NETWORK_LABELS } from '@/data/mock-data';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { fetchHealth, normalizeBaseUrl } from '@/lib/api-client';
+import { fetchCapabilities, fetchHealth, normalizeBaseUrl } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 import { pluralize } from '@/lib/format';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -29,12 +29,12 @@ const NETWORK_OPTIONS: Array<{
   {
     id: 'testnet',
     title: 'Testnet 4',
-    description: 'Hackathon and pre-production attestations on Gno.land Testnet.',
+    description: 'Display preference for Testnet.',
   },
   {
     id: 'mainnet',
     title: 'Mainnet',
-    description: 'Production registry attestations on the Gno.land mainnet.',
+    description: 'Display preference for Mainnet.',
   },
 ];
 
@@ -115,9 +115,12 @@ export function SettingsView() {
 
     try {
       const health = await fetchHealth(baseUrl);
+      const capabilities = await fetchCapabilities(baseUrl).catch(() => undefined);
+      const aiMode = capabilities?.aiMode === 'mock' ? 'Mock AI'
+        : capabilities?.aiMode === 'gemini' ? 'Gemini configured' : 'AI mode unavailable';
       setTestState({
         status: 'success',
-        message: `RealmGuard v${health.version} reachable · Gemini ${health.gemini} · Gno RPC ${health.gnoRpc}.`,
+        message: `RealmGuard v${health.version} reachable · ${aiMode} · AI health ${health.gemini} · Gno RPC ${health.gnoRpc}.`,
       });
     } catch (error) {
       setTestState({
@@ -136,7 +139,7 @@ export function SettingsView() {
     }
 
     updateSettings({ network: next });
-    toast(`Network switched to ${NETWORK_LABELS[next]}.`, { tone: 'info' });
+    toast(`Network preference saved as ${NETWORK_LABELS[next]}.`, { tone: 'info' });
   };
 
   return (
@@ -254,11 +257,10 @@ export function SettingsView() {
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="flex flex-col gap-gutter-xs">
                 <h2 className="font-title text-title-lg text-on-surface">
-                  Gno.land network
+                  Network preference
                 </h2>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Sets the network shown across the workspace and used for
-                  attestation context.
+                  This display preference does not change the backend registry.
                 </p>
               </div>
               <Icon name="public" className="text-title-lg text-primary" />
@@ -266,7 +268,7 @@ export function SettingsView() {
             <div
               className="grid grid-cols-1 gap-gutter-sm sm:grid-cols-2"
               role="radiogroup"
-              aria-label="Gno.land network"
+              aria-label="Network preference"
             >
               {NETWORK_OPTIONS.map((option) => {
                 const active = option.id === network;
@@ -376,8 +378,7 @@ export function SettingsView() {
             <ul className="flex flex-col gap-gutter-sm font-body text-body-sm text-on-surface-variant">
               <li className="flex items-start gap-gutter-sm">
                 <Icon name="lock" className="mt-0.5 text-title-md text-outline" />
-                API keys never enter the browser; only the backend holds the
-                Gemini credential.
+                The Gemini credential stays on the backend. The local Publish operator token is entered only for that action.
               </li>
               <li className="flex items-start gap-gutter-sm">
                 <Icon name="code" className="mt-0.5 text-title-md text-outline" />
