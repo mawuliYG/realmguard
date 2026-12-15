@@ -14,6 +14,30 @@
 - **Verified after implementation:** frontend lint, typecheck, build, and 28 tests across two files under cached pnpm 10.34.10, plus offline Go tests, Gno lint, four Gno realm tests, and both Git whitespace checks.
 - **Reported previously:** live Gemini smoke tests, the local `gnodev` roundtrip, and a user-reported browser analyze success. The final browser/CORS matrix, Docker/Fly, and public Testnet/Mainnet verification remain pending.
 
+## Current Local Git Handover (2026-12-15)
+
+- Branch `feature/mvp-backend-readiness` contains implementation commit `c5cbad514bc19572581a2fba78680a1d78246b14` with 28 application and test files. This documentation-only follow-up covers `backend/README.md` and `docs/{CHANGELOG,CURRENT_STATE,HANDOVER,NEXT_STEPS}.md`. No other paths were pending before the documentation commit.
+- Local `main` remains at the PR #1 merge `f6a06fb7998298d635ba85738862c091235c526a` and the draft spec branch remains at `2b75300331dc23904ebfe1acc2c2349a101ae03c`. The changes are local.
+- Final offline verification passed, including 63 frontend tests, frontend lint, typecheck and build, the Go suite, Gno lint, and four realm tests. Sprint 3's live Chromium Analyze/Explain used mock AI with registry disabled. Sprint 4A read-only Verify used the real local node. The Publish/Verify transaction roundtrip for this implementation remains unverified.
+- Existing gnodev PID `790537` is listening on `127.0.0.1:26657`. The local signer account, operator credentials, and the API's loopback restriction must be confirmed before an authorized Publish. The node was left undisturbed.
+
+## MVP Sprint 1 Continuation
+
+The sprint began on `feature/mvp-backend-readiness`, based on synchronized `main` at `f6a06fb7998298d635ba85738862c091235c526a`. PR #2's product draft remains on `docs/shared-product-spec`. The Git snapshot above predates this sprint.
+
+- **Working tree:** backend router, config, models, middleware, and Explain tests are modified tracked files. New files are the API router tests, Health and registry handler tests, and Publish authorization middleware. The README and affected progress docs record the backend changes. No frontend or Gno realm source changed.
+- **Frontend continuation:** read the capability contract in `backend/README.md`, then inspect `backend/cmd/api/main.go` (`setupRouter`) and `backend/internal/middleware/publish_auth.go`. Bind API analyses to the originating endpoint and response instance header. Explain and Verify do not require the Publish operator token. Keep the token out of browser build and persistent settings.
+- **Pending verification:** browser integration and live authenticated local publication remain pending. Operator token provisioning, shared authorization policy, and any public Testnet deployment require separate coordination. See `docs/CURRENT_STATE.md` for automated verification.
+
+## MVP Sprint 2 Continuation
+
+The frontend journey is wired in the same implementation commit as Sprint 1. Neither local `main` nor `docs/shared-product-spec` moved. See `docs/CURRENT_STATE.md` for offline checks.
+
+- Inspect `frontend/src/lib/api-client.ts` and `frontend/src/lib/analysis-engine.ts` for runtime parsing, original API ID and endpoint, and the Analyze response instance header. `ReportActions.tsx` checks fresh capabilities before Explain or Publish. `RegistryLookup.tsx` validates canonical hashes and renders distinct found, missing, unavailable, and mismatched states. Tests are in `frontend/src/lib/__tests__/report-integration.test.tsx`.
+- Sprint 3 verified the actual browser Analyze and Explain paths with mock AI, disabled registry, and strict browser mode. See `docs/CURRENT_STATE.md` for live evidence and negative cases. The temporary services were shut down and no application fix was needed.
+- Next live stage requires separate authorization. Start or identify the controlled loopback gnodev node, confirm the loaded realm and read-only lookup, and provision signer and operator access separately before testing a confirmed local Publish. A transaction hash is a submission receipt. Compare the canonical hashes in the registry and record transaction confirmation separately.
+- The local Testnet configuration label is not public Testnet evidence. Public Publish remains disabled in the frontend. Public authorization, public network verification, and deployment remain pending.
+
 ## 2. Current Development Status
 
 Core backend code, offline unit/handler tests (`MOCK_AI=true`), live Gemini API smoke tests (`MOCK_AI=false`, `gemini-3.5-flash-lite`), and a **local `gnodev` analyze -> publish -> verify roundtrip** all pass locally.
@@ -176,3 +200,13 @@ Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/regis
   - Do **not** replace `cur.Previous()` with `unsafe.PreviousRealm()` (stack-walking) or `unsafe.OriginCaller()` (`tx.origin` semantics) in `Publish`; that would change publisher identity.
   - Do **not** change duplicate-report overwrite semantics without an explicit registry-policy decision and updated tests/docs.
   - Do **not** commit `.env` or real mnemonics/API keys.
+
+## Sprint 4A Local Registry Readiness (2026-12-15)
+
+The Sprint 1–3 baseline was preserved. Gno and gnokey report v1.8.1, and the installed gnodev build revision matches the installed source tree's v1.8.1 tag. Use `PATH="$HOME/.gno/bin:$PATH"` and `GNOROOT="$HOME/.gno/src"`.
+
+A fresh in-memory gnodev was left running at `http://127.0.0.1:26657` as PID `790537`. The observed chain ID is `realmguard-local`. The registry `gno.land/r/dev/report_registry` loaded at local genesis without using an existing keybase or signing or broadcasting a user transaction. Its Render query returned an empty registry. The historical report hash and another valid unknown hash returned zero-value records. The historical public publisher account was absent from the fresh chain.
+
+The Go Verify handler and client were exercised in-process against the loopback node using a temporary test overlay with no signer or API listener. Both misses returned HTTP 200 with `found: false`, malformed hash returned 400, and missing realm or unreachable loopback RPC returned 502. The full offline Go suite, Gno lint, and four realm tests passed. No live found record or report/source hash match was available on this empty chain.
+
+Neither Publish credential variable was present in the inherited environment. No environment file was read, and no registry-enabled API or frontend was started. Before a separately authorized Publish, establish a funded local signer and operator token through approved secret injection, and verify the API's actual loopback restriction. The stock API binds by port on all interfaces. Use a verified isolation mechanism or an approved bind-address change instead of exposing an enabled signer. Point the API to this RPC and realm, declare `GNO_CHAIN_ENVIRONMENT=local`, and confirm capability flags and frontend connectivity before submitting once. Record the resulting transaction and verify the canonical report and source hashes against this same local realm.
