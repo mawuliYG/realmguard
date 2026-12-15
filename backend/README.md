@@ -214,6 +214,7 @@ If not found, HTTP `200` includes `found: false` and zero values for the other f
 | `GNO_DEPLOYER_MNEMONIC` | *(empty)* | 12/24-word mnemonic recovered in memory to sign `Publish` txs (keep on one line; never commit or log) |
 | `ENABLE_REGISTRY` | `false` | Registers Publish and Verify routes. Publish additionally requires its bearer policy |
 | `REGISTRY_PUBLISH_TOKEN` | *(empty)* | Server-side operator secret. At least 32 characters from ASCII letters, digits, `.`, `_`, `~`, `+`, `/`, and `-`, with optional trailing `=` padding. Missing or invalid values disable Publish |
+| `API_BIND_HOST` | *(empty)* | HTTP bind host. Empty preserves the deployment wildcard. Accepts `localhost` or an unbracketed IPv4 or IPv6 address without a port or zone |
 | `PORT` | `8080` | HTTP server port |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,https://realmguard.vercel.app` | Comma-separated CORS origins |
 | `MAX_SOURCE_BYTES` | `102400` | Max source payload bytes (100 KiB) |
@@ -297,18 +298,21 @@ fly secrets set GNO_NETWORK=mainnet GNO_REALM_PATH=gno.land/r/<org>/report_regis
 
 ### Local `gnodev` Integration (Local Chain Only)
 
-The analyze -> publish -> verify flow has been exercised end-to-end against a locally running `gnodev` node. To run it locally:
+The operator completed the browser Analyze → Publish → Verify flow in Mock AI mode on the disposable `realmguard-funded-demo` chain. A separate read-only RPC check confirmed the matching record and successful transaction at block 3. See [the local evidence](../docs/CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip) for the receipt. The launch settings for that isolated configuration are below.
 
 ```bash
+export API_BIND_HOST=127.0.0.1             # restrict the API to loopback
 export GNO_NETWORK=testnet                 # selects the RPC slot
 export GNO_CHAIN_ENVIRONMENT=local        # capabilities label for this deployment
-export GNO_TESTNET_RPC_URL=http://127.0.0.1:26657
+export GNO_TESTNET_RPC_URL=http://127.0.0.1:26667
 export GNO_REALM_PATH=gno.land/r/dev/report_registry
 export ENABLE_REGISTRY=true
-export GNO_DEPLOYER_MNEMONIC="..."         # inject via secret; one line; never commit or log
+export MOCK_AI=true                        # deterministic local demo
 ```
 
-Provide `REGISTRY_PUBLISH_TOKEN` through the local server secret configuration. Then call `POST /api/analyze`, authenticated `POST /api/registry/publish`, and read-only `GET /api/registry/verify/:reportHash`.
+When a `local` registry is enabled and both signer and operator credentials are configured, the API requires a numeric loopback bind address. Before any signing-enabled test, confirm the API startup log shows the bound address and run `ss -ltnp 'sport = :8080'` on the API host (adjust the port if configured). Confirm the API process listens on `127.0.0.1:8080` for this setup. A wildcard listener such as `0.0.0.0:8080`, `*:8080`, or `[::]:8080` fails the local prerequisite. CORS does not authenticate callers. The Publish bearer guard still applies.
+
+Bind-host validation and actual socket logging are in `2f203cda8360a2a1647d65da9cf0477ca8086c8e`. Provision the funded local signer and the operator token privately through the server secret configuration. Then call `POST /api/analyze`, authenticated `POST /api/registry/publish`, and read-only `GET /api/registry/verify/:reportHash`.
 
 **Important:** `GNO_NETWORK=testnet` makes the API report `network: "testnet"` and build a Gnoscan testnet URL, but a `gnodev` transaction is local-only. It is not on public Gno Testnet and will not appear on Gnoscan.
 

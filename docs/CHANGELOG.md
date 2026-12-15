@@ -123,3 +123,14 @@ Frontend implementation and tests committed locally as `38b7a64a9421e971fde85c2a
 - Committed the Sprint 1 and 2 application and test changes locally as `c5cbad514bc19572581a2fba78680a1d78246b14`. The commit contains 28 backend and frontend files. This documentation follow-up covers the API README and four tracking docs.
 - Final offline verification passed with 63 frontend tests, frontend lint, typecheck and build, the offline Go suite, Gno lint, and four realm tests.
 - Live Chromium Analyze and Explain passed in mock AI mode with registry routes disabled. Sprint 4A separately verified read-only lookup against a fresh local realm. An enabled-signer Publish/Verify roundtrip remains pending. No public Testnet or Mainnet deployment was performed.
+
+### Local Publish Listener Readiness
+
+- Added `API_BIND_HOST` validation, address construction tests, and actual socket address logging. Unset keeps the deployment bind behavior. Declared local signing configurations require a numeric loopback bind address.
+- Confirmed the loopback registry is still loaded. The historical publisher account is absent and operator credential presence was not confirmed in the inherited environment. No Publish or signing was attempted.
+
+### Verified Local Browser Registry Roundtrip
+
+- Committed configurable API binding and the focused config tests as `2f203cda8360a2a1647d65da9cf0477ca8086c8e`.
+- Recorded one operator-reported browser Publish and Verify in Mock AI mode on `realmguard-funded-demo`. Read-only registry and transaction RPC independently confirmed the metadata and successful execution at block 3. See [the local receipt](CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip). Public Testnet and Mainnet deployment and verification remain open.
+- Final offline Go tests, vet and build passed, along with Git whitespace checks.
