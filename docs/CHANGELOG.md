@@ -139,3 +139,10 @@ Frontend implementation and tests committed locally as `38b7a64a9421e971fde85c2a
 
 - The four severity cards now count individual findings in the current browser session's completed Live API history. Demo and seeded sample records are excluded. Informational findings have a separate count.
 - Added frontend coverage for empty and populated sessions, report replacement, reset, navigation, and informational findings. Lint, typecheck, build, and all 68 frontend tests passed.
+
+## 2026-12-16
+
+### Hardened registry integration (local, uncommitted)
+
+- Imported `backend/gno/report_registry/{report_registry.gno,report_registry_test.gno}` unchanged from `66411155ce20d505daf1cfac8aa0623b67e18b0b`. Restricted publication to a fixed direct user, rejected duplicate hashes and malformed metadata, and bounded rendering to one lookup. The default publisher remains empty.
+- Reconciled `backend/README.md` and `docs/{CURRENT_STATE,DECISIONS,HANDOVER,NEXT_STEPS}.md` with [prior Onyx evidence](CURRENT_STATE.md#verified-public-onyx-registry-deployment) from `8af3dd46`. Preserved PR #5. Gno v1.8.1 lint, six realm tests and four focused Go packages passed offline. No deployment occurred during integration.
