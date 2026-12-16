@@ -35,7 +35,7 @@ AI-powered Gno smart contract explainer and static security analysis HTTP servic
 
 ## API Reference
 
-The integrated behavior below is recorded in local implementation commit `c5cbad514bc19572581a2fba78680a1d78246b14`. The live browser walkthrough used mock AI with registry routes disabled. Read-only local registry checks ran separately against the loaded realm. Authenticated publication and a follow-up Verify on the same record remain pending for this implementation.
+The integrated behavior below is recorded in local implementation commit `c5cbad514bc19572581a2fba78680a1d78246b14`. The live browser walkthrough used mock AI with registry routes disabled. Read-only local registry checks ran separately against the loaded realm. A later browser run verified authenticated local publication and lookup. The public Onyx publication used the CLI.
 
 Base path: `/api` (JSON only). Errors follow `{ "error": "...", "code": <status> }`.
 
@@ -274,11 +274,7 @@ fly logs
 curl https://realmguard-api.fly.dev/api/health
 ```
 
-Before the hackathon deadline, once the Mainnet realm is deployed:
-
-```bash
-fly secrets set GNO_NETWORK=mainnet GNO_REALM_PATH=gno.land/r/<org>/report_registry ENABLE_REGISTRY=true
-```
+Keep public API deployments read-only until separately approved. Mainnet deployment remains pending.
 
 ---
 
@@ -292,13 +288,21 @@ fly secrets set GNO_NETWORK=mainnet GNO_REALM_PATH=gno.land/r/<org>/report_regis
    gno lint .
    gno test . -v
    ```
-2. Follow the official Gno deployment guide: https://docs.gno.land/builders/deploy-packages
-3. **Testnet:** Fund your deployer key via https://faucet.gno.land, deploy `gno/report_registry/report_registry.gno`, and verify `Render` and `txHash` on https://gnoscan.io.
-4. **Mainnet (`gnoland-1`):** Deploy the identical realm to `https://rpc.gno.land/`, set `GNO_NETWORK=mainnet`, and re-verify the publish + verify roundtrip.
+2. Prepare a separate reviewed artifact. Keep the repository module local and its `deploymentPublisher` empty (all writes rejected). In the artifact set the module to an approved, unused versioned realm path and set the constant to the approved public user address. Invalid nonempty addresses fail initialization. Repeat lint and tests and review both values before deployment. Tests inject their own publisher.
+3. Only the configured direct user can publish. The realm checks `cur.Previous().IsUserCall()` and the immediate address. Neither relay realms nor user-run code qualify. API bearer authorization is separate. The signer must match the fixed publisher. Rotation requires a new realm and consumer migration.
+4. Both hashes require 64 lowercase hexadecimal characters. The analyzer version has three decimal components without leading zeroes (5–32 bytes). Risk must be `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` or `INFO`. Duplicate report hashes are rejected. There is no update or delete method. Render accepts a single `:<reportHash>` suffix.
+
+### Read-only public verification
+
+For [Onyx](../docs/CURRENT_STATE.md#verified-public-onyx-registry-deployment), enable registry routes, select `testnet` for both network and chain environment, and explicitly select the public RPC and realm in the linked receipt using `GNO_TESTNET_RPC_URL` and `GNO_REALM_PATH`. Omit both signing and operator credentials. Check RPC chain ID `onyx-1` and confirm capabilities show the expected realm and `publishEnabled: false`.
+
+Use `GET /api/registry/verify/:reportHash` with the canonical report hash. Compare all six fields with the receipt. A missing record returns a zero-value `GetReport` result and `found: false`. Lookup verifies an attestation. It cannot certify source safety or confirm transaction execution.
+
+Mainnet (`gnoland-1`) requires separate account, funding, artifact and deployment approvals. Do not reuse the Onyx configuration by default.
 
 ### Local `gnodev` Integration (Local Chain Only)
 
-The operator completed the browser Analyze → Publish → Verify flow in Mock AI mode on the disposable `realmguard-funded-demo` chain. A separate read-only RPC check confirmed the matching record and successful transaction at block 3. See [the local evidence](../docs/CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip) for the receipt. The launch settings for that isolated configuration are below.
+The operator completed the browser Analyze → Publish → Verify flow in Mock AI mode on the disposable `realmguard-funded-demo` chain. A separate read-only RPC check confirmed the matching record and successful transaction at block 3. See [the local evidence](../docs/CURRENT_STATE.md#verified-local-publish-and-registry-roundtrip) for the receipt. This run predates hardening. The settings below describe the historical local environment. They cannot enable writes in the unconfigured hardened realm.
 
 ```bash
 export API_BIND_HOST=127.0.0.1             # restrict the API to loopback

@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: `2026-12-14`
+Registry integration checked offline on `2026-12-16`. Earlier sprint results below describe their respective revisions.
 
 ## Working & Verified
 
@@ -24,10 +24,9 @@ Last verified: `2026-12-14`
   - Binary builds cleanly with `go build ./cmd/api` and `go vet ./...` reports zero issues.
 
 ### Gno Report Registry (Local v1.8.1 Toolchain)
-- **Migrated & locally verified** `backend/gno/report_registry/report_registry.gno`:
-  - Uses a crossing `Publish(cur realm, ...)` signature, `cur.Previous().Address()` for immediate-caller identity, built-in `address`, and `runtime.ChainHeight()`.
-  - `report_registry_test.gno` verifies publish/lookup, all stored fields, caller identity, chain height, duplicate-hash overwrite behavior, unknown-hash lookup, and rendering.
-  - `gno lint .` -> PASS; `gno test . -v` -> PASS (4 tests).
+- Hardened source and tests match `66411155ce20d505daf1cfac8aa0623b67e18b0b`. The empty publisher disables writes. Tests inject a user and exercise caller checks, duplicate rejection without mutation, canonical hashes, version and risk validation, lookup and bounded rendering. See decision #11.
+- From `backend/gno/report_registry` with the Gno environment below, `gno version` reported v1.8.1, `gno lint .` passed and `gno test . -v` passed all six tests.
+- From `backend/`, `GOCACHE="$(mktemp -d /tmp/realmguard-go-cache.XXXXXXXX)" GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off mise exec go@1.24.13 -- go test -count=1 ./internal/services/registry ./internal/handlers ./internal/config ./cmd/api` passed all four packages. No live RPC or browser checks were run during integration.
 
 ### Local Gno Registry End-to-End Integration (`gnodev`, Local Chain Only)
 - **Verified end-to-end** on `2026-12-13` against a **locally running `gnodev`** node at `127.0.0.1:26657`. This is **not** a public Gno Testnet or Mainnet deployment.
@@ -46,7 +45,7 @@ Last verified: `2026-12-14`
 - `POST /api/analyze` on `samples/safe_counter.gno` → `200` (`aiUsed: true`, `riskLevel: "INFO"`, 0 findings).
 - `POST /api/analyze` on `samples/malformed.gno` → `422` (`syntax error at line 9, column 3: expected '}', found 'EOF'`).
 
-## Implemented but Untested Against Live External Systems
+## Historical readiness snapshot (2026-12-14, superseded by later sprint and Onyx results)
 
 - **Frontend automated verification (2026-12-14):** installed dependencies and cached pnpm 10.34.10 passed `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run` (28 tests in two files), and `pnpm run build`. The analyze contract in `38b7a64a9421e971fde85c2aa0665f68895ba341` matches the Go response. The adapter retains the server timestamp and metadata, submitted filename, and disclaimer. The browser labels its local fingerprint SHA-256 when Web Crypto is available and FNV-1a 32-bit otherwise.
 - **Demo fallback:** a configured API can fall back on an unreachable request, a client deadline, or HTTP 502/503/504 when enabled. Backend input rejection, malformed responses, and local report-processing errors propagate. With no endpoint the frontend uses its standalone demo engine.
@@ -62,9 +61,7 @@ Last verified: `2026-12-14`
 ## Known Limitations
 
 - Static rules `RG-001`–`RG-006` use single-file AST + body-text heuristics and may have false positives/negatives across complex multi-file or helper-delegated contracts.
-- `middleware/ratelimit.go`, `middleware/cors.go`, `handlers/health.go`, `handlers/registry.go`, and `internal/validator/validator.go` rely on compilation, `go vet`, and router integration rather than standalone unit tests.
-- `report_registry.Publish` still overwrites an existing report hash because it uses direct map assignment. Duplicate rejection is **not** implemented; this is unchanged legacy behavior pending an explicit registry-immutability decision.
-- `report_registry.Render` preserves the original output format and does not markdown-escape stored publisher-supplied strings.
+- `middleware/ratelimit.go`, `middleware/cors.go`, and `internal/validator/validator.go` rely on compilation, `go vet`, and router integration rather than standalone unit tests.
 - The publisher only supports mnemonic-based signing via `GNO_DEPLOYER_MNEMONIC`; it does not load an existing on-disk Gno keybase (`~/.config/gno`). The recommended keybase follow-up and trade-offs are in `docs/DECISIONS.md` #10.
 - The local `gnodev` integration used an ad-hoc `sample.gno`; it is not one of the tracked files in `backend/samples/`.
 
@@ -169,3 +166,30 @@ The pre-commit offline Go suite, vet and build passed with Go 1.24.13 via mise a
 The Security Overview aggregates individual findings from completed Live API reports retained in the current browser session. Critical, High, Medium, and Low each have a card. Informational findings are counted separately. Demo and seeded sample records do not contribute. Adding or replacing a report, resetting history, or returning to the Overview reflects the current app state without a refresh. These are session-history counts, not global statistics. They follow the existing 20-record history cap and reset when the app reloads.
 
 Using the installed dependencies and pinned pnpm 10.34.10, `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run` (68 tests in four files), and `pnpm run build` all passed. No backend or chain tests were needed for this frontend-only change.
+
+
+## Verified Public Onyx Registry Deployment
+
+Historical evidence from `8af3dd46eda8963e9015caeee4cdecf7515dd7f1`. The Onyx artifact used the public module path and configured publisher below. The local source keeps the publisher blank.
+
+| Evidence | Value |
+|---|---|
+| Network | Onyx Testnet, `onyx-1` |
+| Public RPC | `https://rpc.onyx.testnets.gno.land:443` |
+| Realm | `gno.land/r/g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh/report_registry/v1` |
+| Public URL | [Onyx registry](https://onyx.testnets.gno.land/r/g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh/report_registry/v1) |
+| Deployer and publisher | `g1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh` |
+| GPAS review | [Passing verdict](https://gpas.onyx.testnets.gno.land/?path=gno.land%2Fr%2Fg1f6tur72z0ee2f879s0490gta7ywj6evh9lchjh%2Freport_registry%2Fv1) recorded for this package |
+| Package status | A subsequent independent read-only `vm/qpkgmeta_json` query returned `live`. The approval and activation heights are unspecified. |
+| Deployment transaction | `drqfyPGhRSUpxiTgmZkAETxEHrJpJpsPf+/CdLFbbUw=`, block `1875318`, gas used `6503305` |
+| First verified report publication | `kRi1ZVVPSBMXS+YPvEBVHNeHV1dLcB8TFkTWTN20fsc=`, block `1875469`, gas used `3165800` |
+| Publish cost | Operator reported `110400ugnot` total. The receipt independently reported `106400ugnot` in storage for `1064` bytes. |
+| Report hash | `fc0f835734dea9e9fe95befbee74db2772d6f3a4e95c35a02cf197dd9654917f` |
+| Source hash | `3be1b098043ffd3bfec929e0e2902bf610aa0b004c997525aae81ad24b9c6fcd` |
+| Report metadata | Analyzer `0.1.0`, risk `HIGH`, published at block `1875469` |
+
+Independent read-only `/status`, `vm/qpkgmeta_json`, `vm/qeval`, and `/tx` queries confirmed the chain, live package, all six `GetReport` fields, and successful execution of both operator-supplied transaction hashes. The public realm source matched the reviewed Onyx artifact byte-for-byte. The public manifest retained the reviewed module and language version and carries an on-chain `[addpkg]` metadata section. The deployed publisher is the fixed direct-user signer. Relay realms and duplicate hashes are rejected by the reviewed implementation.
+
+The operator published the hashes and metadata of an analysis generated previously in the local demo. Onyx stored the registry record. The local browser roundtrip and the public Onyx transactions are separate evidence. Browser-based public publishing has not been validated. Mainnet deployment and production readiness are pending. A registry record is a publisher attestation and does not constitute a formal audit.
+
+Mainnet remains blocked on account and custody approval, confirmed funding, namespace checks, artifact review and explicit deployment authorization. No mainnet deployment is recorded.

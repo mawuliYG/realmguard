@@ -77,4 +77,8 @@ RealmGuard Backend (cmd/api/main.go, Gin)
 
 The backend Go module remains on `gnolang/gno v1.1.0` (Go 1.24). The `backend/gno/report_registry/` realm is separately validated with the installed `gno`/`gnokey`/`gnodev` v1.8.1 toolchain (`~/.gno/bin`, `GNOROOT=~/.gno/src`).
 
-**Integration status:** the full analyze -> publish -> verify path has been verified against a **local `gnodev`** chain (`127.0.0.1:26657`). Public Testnet/Mainnet deployment remains pending. `GNO_NETWORK=testnet` only labels the local run; a `gnodev` transaction is not visible on Gnoscan or public Gno Testnet. The publisher recovers its signing key from `GNO_DEPLOYER_MNEMONIC` in memory; an on-disk keybase option is a documented follow-up in `DECISIONS.md` #10. The successful roundtrip involved the backend's `v1.1.0` Gno client communicating with a `v1.8.1` local Gno chain; this interoperability was demonstrated by the recorded local run, not a general cross-version compatibility guarantee.
+**Integration status:** The historical analyze → publish → verify roundtrip ran on local `gnodev` (`127.0.0.1:26657`). `GNO_NETWORK=testnet` selected the RPC configuration for that run. The transaction stayed on the local chain. The backend’s `v1.1.0` client worked with the local `v1.8.1` chain in this run. Broader cross-version compatibility remains unverified.
+
+The [public Onyx deployment](CURRENT_STATE.md#verified-public-onyx-registry-deployment) was verified separately. The operator used Gno command-line tooling to publish the locally generated report’s hashes and metadata. Independent lookups retrieved the record through the public RPC and the RealmGuard Go API. Public browser publishing remains unverified. Mainnet deployment is pending.
+
+The publisher recovers its signing key from `GNO_DEPLOYER_MNEMONIC` in memory; an on-disk keybase option is a documented follow-up in `DECISIONS.md` #10.

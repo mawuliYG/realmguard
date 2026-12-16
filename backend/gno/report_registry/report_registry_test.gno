@@ -1,6 +1,7 @@
 package report_registry
 
 import (
+	"chain/runtime"
 	"strings"
 	"testing"
 )
@@ -18,6 +19,7 @@ var (
 
 func resetReports() {
 	reports = make(map[string]Report)
+	authorizedPublisher = alice
 }
 
 func TestPublishAndGetReport(cur realm, t *testing.T) {
@@ -75,57 +77,109 @@ func TestGetUnknownReport(t *testing.T) {
 	}
 }
 
-// TestPublishExistingHashOverwrites pins the current map-assignment behavior:
-// re-publishing an existing report hash replaces the stored report. Rejecting
-// duplicates would be a deliberate registry-policy change, not a migration fix.
-func TestPublishExistingHashOverwrites(cur realm, t *testing.T) {
+func expectRejection(t *testing.T, want string, publish func()) {
+	t.Helper()
+	if got := revive(publish); got != want {
+		t.Errorf("Publish panic = %v, want %q", got, want)
+	}
+}
+
+func TestPublishRequiresDirectAuthorizedCaller(cur realm, t *testing.T) {
+	resetReports()
+	testing.SetOriginCaller(alice)
+	relayPath := "gno.land/r/dev/relay"
+	// Simulate the immediate user, uploaded realm, and user-run frames.
+	callers := []struct {
+		name      string
+		caller    runtime.Realm
+		publisher address
+	}{
+		{"unconfigured", testing.NewUserRealm(alice), address("")},
+		{"different user", testing.NewUserRealm(bob), alice},
+		{"uploaded realm", testing.NewCodeRealm(relayPath), alice},
+		{"user-run code with publisher address", runtime.NewRealm(alice, "gno.land/e/"+alice.String()+"/run"), alice},
+	}
+	for _, tc := range callers {
+		authorizedPublisher = tc.publisher
+		testing.SetRealm(tc.caller)
+		expectRejection(t, "unauthorized publisher", func() {
+			Publish(cross(cur), reportHash, sourceHash, "0.1.0", "HIGH")
+		})
+		if len(reports) != 0 {
+			t.Fatalf("%s created a report", tc.name)
+		}
+	}
+}
+
+func TestPublishRejectsDuplicateAndPreservesRecord(cur realm, t *testing.T) {
 	resetReports()
 	testing.SetRealm(testing.NewUserRealm(alice))
 	testing.SetHeight(10)
 	Publish(cross(cur), reportHash, sourceHash, "0.1.0", "LOW")
-
-	testing.SetRealm(testing.NewUserRealm(bob))
+	original := GetReport(reportHash)
 	testing.SetHeight(20)
-	Publish(cross(cur), reportHash, otherHash, "9.9.9", "CRITICAL")
+	expectRejection(t, "report already published", func() {
+		Publish(cross(cur), reportHash, otherHash, "9.9.9", "CRITICAL")
+	})
+	if got := GetReport(reportHash); got != original || len(reports) != 1 {
+		t.Fatalf("duplicate changed record: got %v, want %v", got, original)
+	}
+}
 
-	r := GetReport(reportHash)
-	if r.SourceHash != otherHash {
-		t.Fatalf("SourceHash = %q, want overwritten value %q", r.SourceHash, otherHash)
+func TestPublishRejectsInvalidMetadata(cur realm, t *testing.T) {
+	resetReports()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	for _, invalid := range []string{"", reportHash[:63], reportHash + "a", "A" + reportHash[1:], "g" + reportHash[1:]} {
+		expectRejection(t, "invalid canonical hash", func() {
+			Publish(cross(cur), invalid, sourceHash, "0.1.0", "HIGH")
+		})
+		expectRejection(t, "invalid canonical hash", func() {
+			Publish(cross(cur), reportHash, invalid, "0.1.0", "HIGH")
+		})
 	}
-	if r.AnalyzerVersion != "9.9.9" {
-		t.Fatalf("AnalyzerVersion = %q, want %q", r.AnalyzerVersion, "9.9.9")
+	for _, invalid := range []string{"", "0.1", "1.2.3.4", "1..3", "01.2.3", "v1.2.3", "1.2.3-rc", strings.Repeat("1", 29) + ".2.3"} {
+		expectRejection(t, "invalid analyzer version", func() {
+			Publish(cross(cur), reportHash, sourceHash, invalid, "HIGH")
+		})
 	}
-	if r.RiskClassification != "CRITICAL" {
-		t.Fatalf("RiskClassification = %q, want %q", r.RiskClassification, "CRITICAL")
+	for _, invalid := range []string{"", "high", "HIGH\n", "INFORMATIONAL"} {
+		expectRejection(t, "invalid risk classification", func() {
+			Publish(cross(cur), reportHash, sourceHash, "0.1.0", invalid)
+		})
 	}
-	if r.Publisher != bob {
-		t.Fatalf("Publisher = %q, want second publisher %q", r.Publisher, bob)
+	if len(reports) != 0 {
+		t.Fatal("invalid metadata created a report")
 	}
-	if r.PublishedAt != 20 {
-		t.Fatalf("PublishedAt = %d, want %d", r.PublishedAt, 20)
+	// INFO is the backend's risk classification when no higher findings exist.
+	Publish(cross(cur), reportHash, sourceHash, "0.1.0", "INFO")
+	if GetReport(reportHash).RiskClassification != "INFO" {
+		t.Fatal("INFO record missing")
 	}
 }
 
 func TestRender(cur realm, t *testing.T) {
 	resetReports()
-
-	if got := Render(""); got != "# RealmGuard Report Registry\n\n" {
-		t.Fatalf("empty Render() = %q", got)
+	home := Render("")
+	if !strings.Contains(home, "canonical report hash") {
+		t.Fatalf("missing lookup instructions: %q", home)
 	}
-
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Publish(cross(cur), reportHash, sourceHash, "0.1.0", "HIGH")
-
-	out := Render("")
-	wants := []string{
-		"# RealmGuard Report Registry",
-		reportHash,
-		"risk=HIGH",
-		"publisher=" + alice.String(),
+	out := Render(reportHash)
+	Publish(cross(cur), otherHash, sourceHash, "0.1.0", "LOW")
+	if Render("") != home || Render(reportHash) != out {
+		t.Fatal("unrelated records changed the home page or single-report output")
 	}
-	for _, want := range wants {
+	for _, want := range []string{reportHash, "risk=HIGH", "publisher=" + alice.String()} {
 		if !strings.Contains(out, want) {
-			t.Fatalf("Render() output missing %q:\n%s", want, out)
+			t.Fatalf("Render output missing %q: %q", want, out)
 		}
+	}
+	if len(out) > 256 || !strings.Contains(Render(sourceHash), "Report not found.") {
+		t.Fatal("unexpected bounded lookup result")
+	}
+	oversized := strings.Repeat("a", 4096)
+	if got := Render(oversized); len(got) > 256 || !strings.Contains(got, "Invalid report hash.") {
+		t.Fatal("invalid input was echoed or accepted")
 	}
 }

@@ -1,20 +1,30 @@
 # Agent Handover Document
 
+## Current handover (2026-12-16)
+
+- **Committed baseline:** `feature/integrate-hardened-registry` starts at `origin/main` (`5490acc3aa83d21d4dc019c0f94a29329e0bb852`, PR #5). No integration commit. The original hardening branch remains at `8af3dd46eda8963e9015caeee4cdecf7515dd7f1`.
+- **Modified, unstaged:** `backend/gno/report_registry/report_registry.gno`, `backend/gno/report_registry/report_registry_test.gno`, `backend/README.md`, `docs/CHANGELOG.md`, `docs/CURRENT_STATE.md`, `docs/DECISIONS.md`, `docs/HANDOVER.md`, `docs/NEXT_STEPS.md`, `docs/PROJECT_CONTEXT.md`. Nothing staged or untracked.
+- **Review:** Both Gno blobs match `66411155ce20d505daf1cfac8aa0623b67e18b0b`. Inspect `Publish`, `GetReport` and `Render` alongside `backend/internal/services/registry/publisher.go`. The runtime supplies the realm, leaving four string arguments and the same six lookup fields. The blank publisher disables writes. Preserve it and the local module path.
+- **Offline checks:** Gno v1.8.1 lint and six tests passed. Registry, handlers, config and API Go tests passed. See [commands and historical Onyx evidence](CURRENT_STATE.md). No new browser, network or deployment tests. The local browser demo predates hardening. Onyx CLI publication and read-only lookup were separate. Public browser Publish remains disabled.
+- **Next:** Review the nine-file diff. The eight-file review in `NEXT_STEPS.md` predates the project context correction. Get separate authorization before staging, committing, pushing the named feature branch or opening a PR. The upstream is currently `origin/main`. Mainnet needs approved accounts, funding, reviewed artifact and deployment authorization.
+
+The following snapshots describe earlier revisions. Use the current handover above for outstanding work.
+
 ## 1. Project Overview
 
 **RealmGuard** is an AI-powered Gno smart contract explainer and static security analysis service for the Gnome Tavern Hackathon (Gno.land). The backend (`realmguard/backend/`) is a Go HTTP API built with Gin, `gnolang/gno` AST tooling, Google Gemini API, an expirable in-memory LRU cache, and an optional Gno.land on-chain report registry (`report_registry.gno`). The merged frontend (`frontend/`) is a React/Vite/TS app.
 
-- **Workspace root:** `/home/ygmawuli/Work/realmguard`
-- **Backend root:** `/home/ygmawuli/Work/realmguard/backend`
-- **Frontend root:** `/home/ygmawuli/Work/realmguard/frontend`
-- **Docs root:** `/home/ygmawuli/Work/realmguard/docs`
+- **Workspace root:** `.` (repository root)
+- **Backend root:** `backend`
+- **Frontend root:** `frontend`
+- **Docs root:** `docs`
 - **Git snapshot before the documentation commit:** `main` at `38b7a64a9421e971fde85c2aa0665f68895ba341`, five commits ahead of the existing local `origin/main` reference. The five tracking docs were the only modified files, with nothing staged and nothing untracked. The documentation commit brings the expected count to six ahead with a clean working tree. The local reference may differ from GitHub.
 - **Committed:** `38b7a64a9421e971fde85c2aa0665f68895ba341` contains the frontend API fixes and both regression test files, following `562ad96` (frontend P0 integration), `ff2743e` (frontend merge), `1410f2d` (registry docs), and `ce96ee3` (realm migration and tests).
 - **Pending at the snapshot:** the documentation-only commit covers `docs/{CHANGELOG,CURRENT_STATE,HANDOVER,NEXT_STEPS,PROJECT_CONTEXT}.md`.
 - **Verified after implementation:** frontend lint, typecheck, build, and 28 tests across two files under cached pnpm 10.34.10, plus offline Go tests, Gno lint, four Gno realm tests, and both Git whitespace checks.
 - **Reported previously:** live Gemini smoke tests, the local `gnodev` roundtrip, and a user-reported browser analyze success. The final browser/CORS matrix, Docker/Fly, and public Testnet/Mainnet verification remain pending.
 
-## Current Local Git Handover (2026-12-15)
+## Historical Local Git Handover (2026-12-15)
 
 - Branch `feature/mvp-backend-readiness` contains implementation commit `c5cbad514bc19572581a2fba78680a1d78246b14` with 28 application and test files. This documentation-only follow-up covers `backend/README.md` and `docs/{CHANGELOG,CURRENT_STATE,HANDOVER,NEXT_STEPS}.md`. No other paths were pending before the documentation commit.
 - Local `main` remains at the PR #1 merge `f6a06fb7998298d635ba85738862c091235c526a` and the draft spec branch remains at `2b75300331dc23904ebfe1acc2c2349a101ae03c`. The changes are local.
@@ -38,13 +48,13 @@ The frontend journey is wired in the same implementation commit as Sprint 1. Nei
 - Next live stage requires separate authorization. Start or identify the controlled loopback gnodev node, confirm the loaded realm and read-only lookup, and provision signer and operator access separately before testing a confirmed local Publish. A transaction hash is a submission receipt. Compare the canonical hashes in the registry and record transaction confirmation separately.
 - The local Testnet configuration label is not public Testnet evidence. Public Publish remains disabled in the frontend. Public authorization, public network verification, and deployment remain pending.
 
-## 2. Current Development Status
+## 2. Historical Development Status
 
 Core backend code, offline unit/handler tests (`MOCK_AI=true`), live Gemini API smoke tests (`MOCK_AI=false`, `gemini-3.5-flash-lite`), and a **local `gnodev` analyze -> publish -> verify roundtrip** all pass locally.
 
 The Gno report registry is migrated to the installed **v1.8.1** toolchain, passes local `gno lint .` / `gno test . -v`, and has completed a **local-chain-only** `gnodev` publish + QEval verification. Public Testnet/Mainnet deployment (`Publish`/`Verify` against public RPC), Docker image build, and Fly.io deployment have **not** been executed.
 
-## 3. Most Recent Changes
+## 3. Historical Migration Changes
 
 - Migrated `backend/gno/report_registry/report_registry.gno` from the removed `std` package to v1.8.1 APIs:
   - `Publish(cur realm, ...)`, `cur.Previous().Address()`, built-in `address`, and `runtime.ChainHeight()`.
@@ -74,7 +84,7 @@ The Gno report registry is migrated to the installed **v1.8.1** toolchain, passe
 - `backend/samples/{safe_counter.gno,vault.gno,pointer_leak.gno,malformed.gno}`
 - `docs/{PROJECT_CONTEXT.md,CHANGELOG.md,CURRENT_STATE.md,NEXT_STEPS.md,DECISIONS.md,HANDOVER.md}`
 
-## 5. Features Completed vs. In Progress
+## 5. Historical Feature Status
 
 ### Completed & Verified
 - Project config & API contract models (`internal/config`, `internal/models`)
@@ -92,7 +102,7 @@ The Gno report registry is migrated to the installed **v1.8.1** toolchain, passe
 - Docker image build and Fly.io deployment (`fly deploy`)
 - Public Testnet and Mainnet deployment of `report_registry.gno` and live `ENABLE_REGISTRY=true` publish/verify roundtrip (and verifying active Testnet RPC URL since `https://rpc.testnet.gno.land/` returned `"unreachable"`)
 
-## 6. Outstanding Bugs & Errors Encountered
+## 6. Historical Bugs and Incident Records
 
 - Frontend explain and registry UI wiring, sample trust/metrics, and UI network alignment remain open. See `docs/NEXT_STEPS.md`.
 - Security note (`2026-12-13`): An earlier `source backend/.env` shell error exposed the previous local `GEMINI_API_KEY` in terminal output. Git tracking/diffs were audited clean (`backend/.env` remains ignored and untracked), and rotation was pending at that time. The project owner subsequently confirmed that the exposed key was revoked. This confirmation came from the owner and was not independently verified through Google AI Studio. A heuristic scan of the outgoing changes found no credential-pattern matches. Credential values must never be included in repository documentation or logs.
@@ -109,12 +119,12 @@ The Gno report registry is migrated to the installed **v1.8.1** toolchain, passe
 
 ## 7. Tests Performed & Results (`2026-12-13`)
 
-Executed in `/home/ygmawuli/Work/realmguard/backend`:
+Executed in `backend`:
 - `MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 ./...` -> **PASS** (`internal/cache` 0.106s, `internal/handlers` 0.050s, `internal/services/ai` 0.043s, `internal/services/analyzer` 0.037s, `internal/services/parser` 0.024s, `internal/services/registry` 0.037s)
 - `GOTOOLCHAIN=local mise exec go@1.24.13 -- go vet ./...` -> **PASS** (exit 0)
 - `GOTOOLCHAIN=local mise exec go@1.24.13 -- go build -o /tmp/realmguard-api-check ./cmd/api` -> **PASS** (exit 0)
 
-Executed in `/home/ygmawuli/Work/realmguard/backend/gno/report_registry` with `PATH="$HOME/.gno/bin:$PATH" GNOROOT="$HOME/.gno/src"`:
+Executed in `backend/gno/report_registry` with `PATH="$HOME/.gno/bin:$PATH" GNOROOT="$HOME/.gno/src"`:
 - `gno lint .` -> **PASS** (exit 0)
 - `gno test . -v` -> **PASS** (4 tests: `TestPublishAndGetReport`, `TestGetUnknownReport`, `TestPublishExistingHashOverwrites`, `TestRender`)
 
@@ -134,10 +144,10 @@ Documentation review re-run after the edits in this session:
 
 From `frontend/` with installed dependencies and pinned pnpm 10.34.10, run `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:run`, and `pnpm run build`. All passed on the readiness diff. Run `git diff --check` and `git diff --check origin/main...HEAD` from the repository root. See `docs/CURRENT_STATE.md` for the exact offline dependency settings used for Go and Gno.
 
-Note: `go` is installed via `mise` (`go@1.24.13`), not on the default system `PATH` unless activated. Prefix commands with `GOTOOLCHAIN=local mise exec go@1.24.13 --` (or run `mise use -g go@1.24.13`).
+Start each command block below from the repository root. `go` is installed via `mise` (`go@1.24.13`), not on the default system `PATH` unless activated. Prefix commands with `GOTOOLCHAIN=local mise exec go@1.24.13 --` (or run `mise use -g go@1.24.13`).
 
 ```bash
-cd /home/ygmawuli/Work/realmguard/backend
+cd backend
 
 # Run offline test suite
 MOCK_AI=true GOTOOLCHAIN=local mise exec go@1.24.13 -- go test -count=1 -v ./...
@@ -156,7 +166,7 @@ mise exec go@1.24.13 -- go run ./cmd/api
 Gno v1.8.1 registry commands (from the registry package directory):
 
 ```bash
-cd /home/ygmawuli/Work/realmguard/backend/gno/report_registry
+cd backend/gno/report_registry
 export PATH="$HOME/.gno/bin:$PATH"
 export GNOROOT="$HOME/.gno/src"
 
@@ -185,7 +195,7 @@ Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/regis
 5. `frontend/src/lib/api-client.ts` (`assertAnalyzeResponse` and request error classification), `frontend/src/lib/analysis-engine.ts` (`runAnalysis`, `toAnalysisRecord`), `frontend/src/lib/fingerprint.ts`, and `frontend/src/components/analysis/ReportModal.tsx` for frontend review.
 6. `backend/Dockerfile` & `backend/fly.toml` (for future Fly.io deployment)
 
-## 10. Exact Next Task & Risks to Avoid
+## 10. Historical Next Task & Risks to Avoid
 
 - **Exact next task:** Obtain explicit authorization for remote synchronization and check GitHub divergence before any push. Agree on the shared product specification, API contract, and ownership with both developers. Record the final browser verification separately before deployment.
 - **Things to avoid:**
@@ -198,7 +208,7 @@ Then call `POST /api/analyze`, `POST /api/registry/publish`, and `GET /api/regis
   - Do **not** loosen `ai/validate.go` (`DisallowUnknownFields`, AST line cross-check, or source evidence check) if Gemini returns extra fields — adjust `prompt.go` or model settings instead.
   - Do **not** execute submitted `.gno` code anywhere in `parser` or `analyzer`.
   - Do **not** replace `cur.Previous()` with `unsafe.PreviousRealm()` (stack-walking) or `unsafe.OriginCaller()` (`tx.origin` semantics) in `Publish`; that would change publisher identity.
-  - Do **not** change duplicate-report overwrite semantics without an explicit registry-policy decision and updated tests/docs.
+  - Decision #11 supersedes the historical overwrite behavior. Preserve duplicate rejection.
   - Do **not** commit `.env` or real mnemonics/API keys.
 
 ## Sprint 4A Local Registry Readiness (2026-12-15)
